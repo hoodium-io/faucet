@@ -147,7 +147,20 @@ export class ClaimService {
       };
     } catch (error) {
       // Release the wallet reservation so a failed claim stays retryable.
-      await this.limiter.releaseWalletCooldown(request.walletAddress).catch(() => undefined);
+      //
+      // This is the ONLY place the reservation is undone, so it must not fail
+      // silently: the first real claim left a 24h cooldown in place with no tokens
+      // sent because `tx.wait()` never settled and this block never ran. The
+      // timeout added in VaultService.dispense now guarantees we get here.
+      await this.limiter.releaseWalletCooldown(request.walletAddress).catch((releaseError) => {
+        // If the release itself fails, the user is locked out for the full
+        // cooldown. Surface it in the error rather than pretending it worked.
+        // eslint-disable-next-line no-console
+        console.error(
+          `[claim] failed to release cooldown for ${request.walletAddress}:`,
+          releaseError,
+        );
+      });
       throw error;
     }
   }

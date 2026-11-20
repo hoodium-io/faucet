@@ -144,6 +144,17 @@ function TokenPolicyRow({ row, admin }: { row: TokenRow; admin: AdminState }) {
         <Counter label="Cooldown" value={`${Number(status.config.cooldown)}s`} />
       </dl>
 
+      {/* A registered token starts with ZERO inventory: setTokenConfig only
+          records the policy, it moves no tokens. Without this hint an operator
+          adds a token, sees 0, and assumes the add failed. */}
+      {status.available === 0n && (
+        <p className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
+          No inventory yet — registering a token sets its <em>policy</em>, it does not move
+          tokens. Fund it in the <strong>Inventory</strong> panel (Deposit ERC-20) or claims
+          will fail with <span className="mono">InsufficientInventory</span>.
+        </p>
+      )}
+
       {editing && <PolicyEditor row={row} admin={admin} />}
     </div>
   );

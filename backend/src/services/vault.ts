@@ -77,6 +77,37 @@ export interface ClaimResult {
   blockNumber: number | null;
 }
 
+/** How long to wait for a dispense transaction to be mined. */
+const RECEIPT_TIMEOUT_MS = 120_000;
+
+/**
+ * Races a promise against a timeout.
+ *
+ * `tx.wait()` has no built-in ceiling, and an unbounded wait is not a theoretical
+ * concern here: the first real claim submitted a transaction, the promise never
+ * settled, the HTTP request died, and the caller's `catch` never ran — so the
+ * Redis cooldown reservation was never released. The wallet stayed locked for 24
+ * hours with no tokens delivered.
+ *
+ * `onTimeout` builds the error, so callers can attach context (e.g. the tx hash).
+ */
+function withTimeout<T>(promise: Promise<T>, ms: number, onTimeout: () => Error): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(onTimeout()), ms);
+
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
 /** A token's policy, as decoded from `tokenConfig` / `tokenStatus().cfg`. */
 export interface VaultTokenConfig {
   enabled: boolean;
@@ -420,7 +451,25 @@ export class VaultService {
 
         // `amount = 0` => use the on-chain drip.
         const tx = await this.vault.dispense(token.address, normalised, 0n, overrides);
-        const receipt = (await tx.wait()) as ContractTransactionReceipt | null;
+
+        // Bounded wait. An unbounded `tx.wait()` is what hung the first real claim:
+        // the tx was submitted, the promise never settled, the browser sat on
+        // "Sending…" forever, and the caller's error path never ran — so the Redis
+        // reservation was never released and the wallet was locked out for 24h with
+        // no tokens sent. A timeout converts that into a reportable error.
+        const receipt = (await withTimeout(
+          tx.wait(),
+          RECEIPT_TIMEOUT_MS,
+          () =>
+            new FaucetError(
+              504,
+              "TX_TIMEOUT",
+              `Transaction ${tx.hash} was submitted but not confirmed within ${
+                RECEIPT_TIMEOUT_MS / 1000
+              }s. It may still land — check the recipient balance before retrying.`,
+              { txHash: tx.hash },
+            ),
+        )) as ContractTransactionReceipt | null;
 
         if (!receipt || receipt.status !== 1) {
           throw new FaucetError(502, "TX_FAILED", "The dispense transaction did not succeed.");

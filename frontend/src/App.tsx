@@ -29,32 +29,55 @@ export default function App() {
   useEffect(() => {
     const controller = new AbortController();
 
-    fetchTokens(controller.signal)
-      .then((data) => {
-        setNetwork(data.network);
-        setVaultAddress(data.vaultAddress);
-        setTokens(data.tokens);
-        setCaptcha(data.captcha);
+    /** Loads config + tokens. `isRefresh` keeps the spinner off on refetch. */
+    const load = (isRefresh = false) => {
+      if (!isRefresh) setLoading(true);
 
-        // Prefer native RUNE — it is the gas token, so it is what a new user
-        // needs first. Fall back to the first usable token.
-        const preferred =
-          data.tokens.find((t) => t.isNative && t.enabled && !t.lowInventory) ??
-          data.tokens.find((t) => t.enabled && !t.lowInventory) ??
-          data.tokens[0] ??
-          null;
+      fetchTokens(controller.signal)
+        .then((data) => {
+          setNetwork(data.network);
+          setVaultAddress(data.vaultAddress);
+          setTokens(data.tokens);
+          setCaptcha(data.captcha);
 
-        setSelected(preferred);
-      })
-      .catch((error: unknown) => {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        setLoadError(
-          error instanceof Error ? error.message : "Could not load faucet configuration.",
-        );
-      })
-      .finally(() => setLoading(false));
+          // Keep an existing selection if it is still available; otherwise prefer
+          // native RUNE (the gas token a new user needs first).
+          setSelected((current) => {
+            const stillThere = current
+              ? data.tokens.find((t) => t.address === current.address)
+              : undefined;
 
-    return () => controller.abort();
+            if (stillThere) return stillThere;
+
+            return (
+              data.tokens.find((t) => t.isNative && t.enabled && !t.lowInventory) ??
+              data.tokens.find((t) => t.enabled && !t.lowInventory) ??
+              data.tokens[0] ??
+              null
+            );
+          });
+        })
+        .catch((error: unknown) => {
+          if (error instanceof DOMException && error.name === "AbortError") return;
+          setLoadError(
+            error instanceof Error ? error.message : "Could not load faucet configuration.",
+          );
+        })
+        .finally(() => setLoading(false));
+    };
+
+    load();
+
+    // Refetch when the tab regains focus. Without this, an operator who registers a
+    // new token in the admin sees a stale list on the public page until a reload —
+    // which is exactly how "I added HOODI but it isn't listed" happened.
+    const onFocus = () => load(true);
+    window.addEventListener("focus", onFocus);
+
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      controller.abort();
+    };
   }, []);
 
   return (
