@@ -36,8 +36,9 @@ function accounts(envVar: string): string[] {
 // be a funds leak, not a feature. Adding it back is not a config change - it is
 // a different product.
 //
-// Devnet is the active target; testnet is pre-wired so switching is a single
-// `--network` flag plus an RPC URL, with no code changes.
+// Devnet points at the PUBLIC RPC (rpc.hoodium.dev) by default. A local node is
+// still reachable via `hoodiumDevnetLocal`, which is useful for contract work that
+// must not touch the shared chain.
 //
 // NOTE: the Cosmos chain-id carries a `-1` revision suffix (e.g. rune_6592-1)
 // while the EVM chain ID is the bare number. Hardhat only needs the number.
@@ -45,7 +46,19 @@ function accounts(envVar: string): string[] {
 const HOODIUM_NETWORKS = {
   hoodiumDevnet: {
     chainId: 6592,
-    rpcUrl: process.env.HOODIUM_DEVNET_RPC_URL || "http://127.0.0.1:8545",
+    // `HOODIUM_RPC_URL` is accepted as a fallback so a single variable can drive
+    // both the Hardhat scripts and the backend — otherwise passing
+    // `HOODIUM_RPC_URL=... ./devnet-up.sh` retargets the preflight but Hardhat
+    // keeps using a stale `HOODIUM_DEVNET_RPC_URL` from .env and they disagree.
+    rpcUrl:
+      process.env.HOODIUM_DEVNET_RPC_URL ||
+      process.env.HOODIUM_RPC_URL ||
+      "https://rpc.hoodium.dev",
+    keyEnv: "HOODIUM_DEVNET_PRIVATE_KEY",
+  },
+  hoodiumDevnetLocal: {
+    chainId: 6592,
+    rpcUrl: process.env.HOODIUM_LOCAL_RPC_URL || "http://127.0.0.1:8545",
     keyEnv: "HOODIUM_DEVNET_PRIVATE_KEY",
   },
   hoodiumTestnet: {
@@ -112,11 +125,19 @@ const config: HardhatUserConfig = {
       allowUnlimitedContractSize: true,
     },
 
-    // Devnet loopback (a local `runed start` node).
+    // Public devnet via rpc.hoodium.dev (the default target).
     hoodiumDevnet: {
       chainId: HOODIUM_NETWORKS.hoodiumDevnet.chainId,
       url: HOODIUM_NETWORKS.hoodiumDevnet.rpcUrl,
       accounts: accounts(HOODIUM_NETWORKS.hoodiumDevnet.keyEnv),
+    },
+
+    // Local `runed start` node — same chain ID, isolated state. Useful for
+    // contract work that must not touch the shared chain.
+    hoodiumDevnetLocal: {
+      chainId: HOODIUM_NETWORKS.hoodiumDevnetLocal.chainId,
+      url: HOODIUM_NETWORKS.hoodiumDevnetLocal.rpcUrl,
+      accounts: accounts(HOODIUM_NETWORKS.hoodiumDevnetLocal.keyEnv),
     },
 
     // Public testnet — left with an empty URL until the endpoint exists, so an
@@ -129,12 +150,15 @@ const config: HardhatUserConfig = {
     },
   },
 
-  // Hoodium has no deployed block explorer yet (docs/evm-wallets.md: "Explorer:
-  // none yet"), so there is nothing to verify against. The entry is kept as a
-  // placeholder so adding one later is a one-line change.
+  // Blockdium (blockdium.io) is the Hoodium explorer. It does NOT implement
+  // Etherscan-style contract verification or read/write interaction — that is
+  // explicitly deferred behind a capability flag in its own roadmap — so there is
+  // no verify endpoint to configure. Left empty deliberately rather than pointed
+  // at URLs that would 404.
   etherscan: {
     apiKey: {
       hoodiumDevnet: "empty",
+      hoodiumDevnetLocal: "empty",
       hoodiumTestnet: "empty",
     },
     customChains: [],

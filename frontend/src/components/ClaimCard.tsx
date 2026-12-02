@@ -17,6 +17,8 @@ interface ClaimCardProps {
   selected: TokenInfo | null;
   onSelect: (token: TokenInfo) => void;
   captcha: CaptchaConfig;
+  /** Blockdium base URL, or null when no explorer is configured. */
+  explorerUrl?: string | null;
 }
 
 type SubmitState =
@@ -33,7 +35,7 @@ type SubmitState =
  * dispensed by the backend's authorised account. That is why the user never needs
  * to connect a wallet.
  */
-export function ClaimCard({ tokens, selected, onSelect, captcha }: ClaimCardProps) {
+export function ClaimCard({ tokens, selected, onSelect, captcha, explorerUrl }: ClaimCardProps) {
   const [address, setAddress] = useState("");
   const [state, setState] = useState<SubmitState>({ kind: "idle" });
   const [cooldownEndsAt, setCooldownEndsAt] = useState<number | null>(null);
@@ -270,13 +272,19 @@ export function ClaimCard({ tokens, selected, onSelect, captcha }: ClaimCardProp
         </button>
       </form>
 
-      <ClaimFeedback state={state} />
+      <ClaimFeedback state={state} explorerUrl={explorerUrl} />
     </div>
   );
 }
 
 /** Renders the success / error panel below the form. */
-function ClaimFeedback({ state }: { state: SubmitState }) {
+function ClaimFeedback({
+  state,
+  explorerUrl,
+}: {
+  state: SubmitState;
+  explorerUrl?: string | null;
+}) {
   if (state.kind === "idle" || state.kind === "submitting") return null;
 
   if (state.kind === "success") {
@@ -292,10 +300,34 @@ function ClaimFeedback({ state }: { state: SubmitState }) {
         </p>
         <p className="mt-2 text-xs text-slate-400">
           Transaction:{" "}
-          <span className="mono break-all text-slate-300">{state.claim.txHash}</span>
+          {explorerUrl ? (
+            <a
+              href={`${explorerUrl}/txs/${state.claim.txHash}`}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="mono break-all text-accent-400 underline decoration-accent-400/40 hover:text-accent-300"
+            >
+              {state.claim.txHash}
+            </a>
+          ) : (
+            <span className="mono break-all text-slate-300">{state.claim.txHash}</span>
+          )}
         </p>
         {state.claim.blockNumber !== null && (
-          <p className="mt-1 text-xs text-slate-500">Included in block {state.claim.blockNumber}</p>
+          <p className="mt-1 text-xs text-slate-500">
+            {explorerUrl ? (
+              <a
+                href={`${explorerUrl}/blocks/${state.claim.blockNumber}`}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="underline decoration-slate-600 hover:text-slate-300"
+              >
+                Included in block {state.claim.blockNumber}
+              </a>
+            ) : (
+              <>Included in block {state.claim.blockNumber}</>
+            )}
+          </p>
         )}
       </div>
     );

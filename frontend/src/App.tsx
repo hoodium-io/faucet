@@ -103,6 +103,7 @@ export default function App() {
               selected={selected}
               onSelect={setSelected}
               captcha={captcha}
+              explorerUrl={network?.explorerUrl ?? null}
             />
           )}
 

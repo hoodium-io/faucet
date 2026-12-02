@@ -1,6 +1,6 @@
 {
   "name": "@hoodium-io/faucet-contracts",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "license": "MIT",
   "description": "FaucetVault + devnet test tokens for the Hoodium Network faucet.",

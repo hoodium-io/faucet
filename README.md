@@ -270,8 +270,9 @@ simplest and correct, and it eliminates the `nonce too low` /
 
 ## Admin console — managing the vault without a block explorer
 
-Hoodium has no explorer yet, so the console replaces one for vault operations. Open
-**`/#/admin`** (there is a link in the public footer).
+Blockdium (blockdium.io) is the Hoodium explorer, but it does not yet offer contract
+verification or read/write interaction — so the console handles vault operations.
+Open **`/#/admin`** (there is a link in the public footer).
 
 It reads live chain state and can do everything an operator needs:
 
@@ -383,8 +384,11 @@ admin key inside the image.
 
 ## Known limitations
 
-- **No block explorer exists on Hoodium yet**, so verify URLs are placeholders
-  and the UI links to no explorer. `etherscan.customChains` is ready for one.
+- **Blockdium (blockdium.io) does not offer contract verification or read/write
+  interaction yet** — its own roadmap defers source/ABI UI behind a capability flag.
+  So claims and tx hashes link to Blockdium, but the vault is still managed through the
+  admin console. `etherscan.customChains` is left empty deliberately rather than
+  pointed at endpoints that would 404.
 - No automated backend integration tests yet; the contract suite is the
   authoritative coverage.
 - The vault's `rescue()` cannot recover an *accepted* token — by design, that

@@ -1,6 +1,6 @@
 {
   "name": "@hoodium-io/faucet-backend",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "license": "MIT",
   "description": "Hoodium Network faucet API: validation, anti-abuse and vault dispense.",

@@ -24,8 +24,8 @@ const EnvSchema = z.object({
    * against a chain where every claim is a funds leak.
    */
   HOODIUM_NETWORK: z.enum(["devnet", "testnet"]).default("devnet"),
-  /** EVM JSON-RPC endpoint. */
-  HOODIUM_RPC_URL: z.string().url().default("http://127.0.0.1:8545"),
+  /** EVM JSON-RPC endpoint. Defaults to the public devnet RPC. */
+  HOODIUM_RPC_URL: z.string().url().default("https://rpc.hoodium.dev"),
 
   // --- Vault ---
   /** Deployed FaucetVault address. */
@@ -88,7 +88,7 @@ export interface NetworkMeta {
   cosmosChainId: string;
   name: string;
   nativeCurrency: { name: string; symbol: string; decimals: number };
-  /** Block explorer, if one exists. Hoodium has none yet. */
+  /** Block explorer base URL (Blockdium), or null when none is configured. */
   explorerUrl: string | null;
 }
 
@@ -99,7 +99,9 @@ export const NETWORKS: Record<NetworkMeta["key"], NetworkMeta> = {
     cosmosChainId: "rune_6592-1",
     name: "Hoodium Devnet",
     nativeCurrency: { name: "RUNE", symbol: "RUNE", decimals: 18 },
-    explorerUrl: null,
+    // Blockdium — the Hoodium explorer. Route shapes (verified against the
+    // frontend's router): /txs/:hash, /blocks/:height, /addresses/:addr.
+    explorerUrl: "https://blockdium.io",
   },
   testnet: {
     key: "testnet",
@@ -107,7 +109,7 @@ export const NETWORKS: Record<NetworkMeta["key"], NetworkMeta> = {
     cosmosChainId: "rune_6591-1",
     name: "Hoodium Testnet",
     nativeCurrency: { name: "RUNE", symbol: "RUNE", decimals: 18 },
-    explorerUrl: null,
+    explorerUrl: "https://blockdium.io",
   },
 };
 

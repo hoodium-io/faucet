@@ -7,11 +7,12 @@ import * as path from "path";
  * Verifies the hand-written ABI in `frontend/src/lib/vaultAbi.ts` against the
  * compiled Hardhat artifact.
  *
- * WHY THIS EXISTS: Hoodium has no block explorer, so the admin console cannot
- * fetch an ABI at runtime. The frontend therefore carries the ABI as source. That
- * is only safe if it provably matches the contract, so this script compares the
- * two as *canonical signatures* — which is exactly what ethers uses to dispatch
- * calls, so a match here means a match at runtime.
+ * WHY THIS EXISTS: Blockdium (blockdium.io) is the Hoodium explorer, but it does not
+ * serve contract ABIs — source/ABI read-write is deferred behind a capability flag in
+ * its own roadmap — so the admin console cannot fetch one. The options were (a) import
+ * the Hardhat artifact, which couples the frontend build to the contracts build, or
+ * (b) keep the ABI here as source. (b) is better: the frontend builds independently,
+ * and correctness is *checked* against the real artifact rather than assumed.
  *
  * Run after any contract change:
  *   npm run verify:abi
