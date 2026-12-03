@@ -73,8 +73,9 @@ faucet/
 │   └── test/FaucetVault.test.ts
 ├── scripts/
 │   ├── deploy.sh               interactive deploy → fund → seed → status
-│   ├── local-redis.sh          local Redis start/stop/status/reset
+│   ├── local-redis.sh          local Redis start/stop/status/reset/shell
 │   └── derive-address.mjs      verify a private key matches an address
+├── MANUAL-DEPLOY.md            the deploy steps, written out for hand-running
 ├── backend/                    Express + ethers v6 + Redis
 │   └── src/
 │       ├── config.ts           env validation + Hoodium network table
@@ -199,32 +200,8 @@ curl -s localhost:3000/api/faucet/health | jq  # chain, role, gas, redis
 
 ### Manual equivalent
 
-`deploy.sh` wraps these; run them by hand if you want each step explicit:
-
-```bash
-# 1. Contracts
-cd contracts && npm install && npm test
-npm run deploy:devnet                                  # writes deployments/hoodiumDevnet.json
-FAUCET_DISPENSER_ADDRESS=0x... npm run grant-dispenser:devnet
-FAUCET_SEED_NATIVE_RUNE=1000 npm run seed:devnet
-
-# 2. Run
-cd ../backend  && npm run dev
-cd ../frontend && npm run dev
-```
-
-### RPC
-
-Default is the **public devnet**: `https://rpc.hoodium.dev` (chain ID 6592,
-`Hoodium/0.5.1`). Set `HOODIUM_RPC_URL` to retarget it.
-
-For isolated contract work there is also `hoodiumDevnetLocal` (same chain ID,
-`http://127.0.0.1:8545`), so a local node stays available without touching the
-shared chain:
-
-```bash
-cd contracts && npx hardhat run scripts/deploy.ts --network hoodiumDevnetLocal
-```
+`deploy.sh` wraps every step; each one is written out in
+[`MANUAL-DEPLOY.md`](./MANUAL-DEPLOY.md) if you want to run them by hand.
 
 ### Getting the two keys
 
