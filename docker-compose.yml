@@ -69,7 +69,7 @@ services:
       # Routes internally to the redis service by DNS name.
       REDIS_URL: redis://redis-cache:6379
 
-      CLAIM_COOLDOWN_SECONDS: ${CLAIM_COOLDOWN_SECONDS:-86400}
+      CLAIM_LOCK_SECONDS: ${CLAIM_LOCK_SECONDS:-60}
       IP_MAX_CLAIMS: ${IP_MAX_CLAIMS:-5}
       IP_WINDOW_SECONDS: ${IP_WINDOW_SECONDS:-86400}
 

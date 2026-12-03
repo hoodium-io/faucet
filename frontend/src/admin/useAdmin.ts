@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BrowserProvider, type Signer } from "ethers";
+import { BrowserProvider, type Provider, type Signer } from "ethers";
 import { AdminVault, Erc20Token } from "@/lib/adminVault";
 import type { AcceptedToken, RoleName, TokenStatusView } from "@/lib/vaultAbi";
 import type { NetworkInfo } from "@/lib/types";
@@ -66,6 +66,8 @@ export interface AdminState {
   vaultAddress: string;
   /** The backend's dispenser account, exposed for the fund-wallet panel. */
   dispenserAddress: string | null;
+  /** Read-only provider, so balance displays work without a wallet connection. */
+  readProvider: Provider | null;
 }
 
 interface Options {
@@ -346,5 +348,6 @@ export function useAdmin({ network, vaultAddress, dispenserAddress }: Options): 
     network,
     vaultAddress,
     dispenserAddress,
+    readProvider,
   };
 }

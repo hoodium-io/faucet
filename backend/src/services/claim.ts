@@ -94,17 +94,19 @@ export class ClaimService {
       );
     }
 
-    // --- 4. Atomic wallet reservation ---
+    // --- 4. Short anti-double-submit lock ---
+    // Not the claim cooldown (that is on-chain). This only stops the same wallet
+    // from spending gas twice while the first dispense is still in flight.
     const walletState = await this.limiter.checkWalletCooldown(
       request.walletAddress,
-      this.config.cooldowns.claimSeconds,
+      this.config.cooldowns.lockSeconds,
     );
 
     if (!walletState.allowed) {
       throw new FaucetError(
         429,
-        "COOLDOWN_ACTIVE",
-        "This wallet has already claimed recently.",
+        "CLAIM_IN_FLIGHT",
+        "A claim for this wallet is already being processed.",
         { retryAfterSeconds: walletState.retryAfterSeconds },
       );
     }
@@ -139,7 +141,10 @@ export class ClaimService {
 
       return {
         ...result,
-        retryAfterSeconds: this.config.cooldowns.claimSeconds,
+        // Report the on-chain cooldown, which is the authoritative value. Reading it
+        // from config was the source of a bug where the UI counted down 24h against
+        // a 1h contract setting.
+        retryAfterSeconds: token.cooldownSeconds,
         network: {
           chainId: this.config.network.chainId,
           name: this.config.network.name,
@@ -176,21 +181,16 @@ export class ClaimService {
   }> {
     const token = await this.vault.resolveToken(tokenSelector);
 
-    const [chainCooldown, redisState] = await Promise.all([
-      this.vault.cooldownRemaining(token.address, walletAddress),
-      this.limiter.checkWalletCooldown(
-        walletAddress,
-        this.config.cooldowns.claimSeconds,
-        false,
-      ),
-    ]);
-
-    const retryAfterSeconds = Math.max(chainCooldown, redisState.retryAfterSeconds);
+    // The chain is the single source of truth for the claim cooldown. Redis only
+    // holds the short in-flight lock, and reporting it as a cooldown was the bug:
+    // `Math.max(chain, redis)` kept showing a stale multi-hour countdown after the
+    // on-chain cooldown had been shortened.
+    const chainCooldown = await this.vault.cooldownRemaining(token.address, walletAddress);
 
     return {
       token,
-      claimable: retryAfterSeconds === 0 && token.enabled && !token.lowInventory,
-      retryAfterSeconds,
+      claimable: chainCooldown === 0 && token.enabled && !token.lowInventory,
+      retryAfterSeconds: chainCooldown,
     };
   }
 }

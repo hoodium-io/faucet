@@ -1,9 +1,9 @@
-import { useState } from "react";
-import { isAddress, parseUnits } from "ethers";
+import { useCallback, useEffect, useState } from "react";
+import { isAddress, parseUnits, formatEther } from "ethers";
 import type { AdminState } from "./useAdmin";
 import { Panel, Field, Stat } from "./parts";
 import type { RoleName } from "@/lib/vaultAbi";
-import { fundAddress } from "@/lib/adminVault";
+import { fundAddress, nativeBalance } from "@/lib/adminVault";
 
 const ROLE_OPTIONS: Array<{ key: RoleName; label: string }> = [
   { key: "ADMIN", label: "Default admin" },
@@ -309,12 +309,38 @@ export function RescuePanel({ admin }: { admin: AdminState }) {
  * case is one click.
  */
 export function FundWalletPanel({ admin }: { admin: AdminState }) {
-  const [to, setTo] = useState(admin.dispenserAddress ?? "");
+  // The panel only ever funds the dispenser, so the address is not editable.
+  const to = admin.dispenserAddress ?? "";
   const [amount, setAmount] = useState("10");
   const [error, setError] = useState<string | null>(null);
+  // Balance of the recipient, read on demand and after each send so the operator can
+  // confirm the transfer landed without leaving the console.
+  const [balance, setBalance] = useState<{ address: string; wei: bigint } | null>(null);
+  const [reading, setReading] = useState(false);
 
   const busy = admin.tx.kind === "signing" || admin.tx.kind === "pending";
   const canWrite = Boolean(admin.address) && !admin.wrongNetwork && !busy;
+
+  const refreshBalance = useCallback(async () => {
+    if (!admin.readProvider || !isAddress(to)) {
+      setBalance(null);
+      return;
+    }
+    setReading(true);
+    try {
+      const wei = await nativeBalance(admin.readProvider, to);
+      setBalance({ address: to, wei });
+    } catch {
+      setBalance(null);
+    } finally {
+      setReading(false);
+    }
+  }, [admin.readProvider, to]);
+
+  // Read once on mount for the prefilled dispenser, and again after a send.
+  useEffect(() => {
+    void refreshBalance();
+  }, [refreshBalance]);
 
   const send = async () => {
     setError(null);
@@ -324,7 +350,7 @@ export function FundWalletPanel({ admin }: { admin: AdminState }) {
       return;
     }
     if (!isAddress(to)) {
-      setError("Recipient is not a valid address.");
+      setError("That is not a valid address.");
       return;
     }
 
@@ -342,28 +368,29 @@ export function FundWalletPanel({ admin }: { admin: AdminState }) {
 
     // Not a vault call — a plain transfer. Tracked through the same `submit`
     // lifecycle so the spinner/hash/confirmation behaviour is identical.
-    await admin.submit("Fund wallet", () => fundAddress(admin.signer!, to, value));
+    const ok = await admin.submit("Fund wallet", () => fundAddress(admin.signer!, to, value));
+    if (ok) await refreshBalance();
   };
 
   return (
     <Panel
-      title="Fund a wallet with RUNE"
-      description="Plain native transfer. Use this to give the dispenser gas money — depositNative() sends RUNE into the vault instead, which is different."
+      title="Fund the Dispenser with RUNE"
+      description="Plain native transfer to the backend's signing account. depositNative() sends RUNE into the vault instead, which is different."
     >
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="sm:col-span-2">
           <Field
-            label="Recipient"
+            label="Dispenser address"
             hint={
               admin.dispenserAddress
-                ? "Prefilled with the dispenser from the deployment file."
-                : undefined
+                ? "Fixed to the dispenser from the deployment file."
+                : "No dispenser address was reported by the backend."
             }
           >
             <input
               className="faucet-input mono"
               value={to}
-              onChange={(e) => setTo(e.target.value)}
+              readOnly
               placeholder="0x…"
               spellCheck={false}
             />
@@ -385,6 +412,28 @@ export function FundWalletPanel({ admin }: { admin: AdminState }) {
           {error}
         </p>
       )}
+
+      <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs">
+        <span className="text-slate-500">Dispenser balance</span>
+        {reading ? (
+          <span className="text-slate-400">reading…</span>
+        ) : balance && balance.address === to ? (
+          <span className="mono text-slate-200">{formatEther(balance.wei)} RUNE</span>
+        ) : (
+          <span className="text-slate-500">—</span>
+        )}
+        <button
+          type="button"
+          onClick={() => void refreshBalance()}
+          disabled={reading || !isAddress(to)}
+          className="text-slate-400 underline decoration-dotted underline-offset-2 hover:text-slate-200 disabled:opacity-40"
+        >
+          refresh
+        </button>
+        {balance && balance.address === to && balance.wei === 0n && (
+          <span className="text-amber-300">zero — cannot pay gas</span>
+        )}
+      </div>
 
       <button
         type="button"

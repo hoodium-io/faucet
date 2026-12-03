@@ -235,6 +235,18 @@ export async function fundAddress(
   return signer.sendTransaction({ to, value: amountWei });
 }
 
+/**
+ * Reads the native RUNE balance of any address.
+ *
+ * Needed because the dispenser's gas balance is invisible from the vault: the
+ * dispenser is an EOA, not a vault field, so `inspect-vault` and the Inventory
+ * panel both show nothing about it. Without this the operator can fund the
+ * dispenser and still have no way to confirm it arrived.
+ */
+export async function nativeBalance(provider: Provider, address: string): Promise<bigint> {
+  return provider.getBalance(address);
+}
+
 /** ERC-20 helper bound to one token, for balance display and approval. */
 export class Erc20Token {
   private readonly contract: Contract;

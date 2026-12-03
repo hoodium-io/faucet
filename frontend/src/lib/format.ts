@@ -17,6 +17,13 @@ export function formatAmount(value: string): string {
 }
 
 /** Formats a countdown in seconds as `HH:MM:SS` (or `MM:SS` under an hour). */
+/**
+ * Countdown for the claim button, e.g. `59m 51s` or `23h 20m 03s`.
+ *
+ * Units are always spelled out. A bare `MM:SS` is ambiguous when the cooldown is
+ * measured in hours — `59:51` reads as 59 minutes to a user who was just told the
+ * cooldown is "1 hour", even though it means 59 minutes and 51 seconds.
+ */
 export function formatCountdown(totalSeconds: number): string {
   const seconds = Math.max(0, Math.floor(totalSeconds));
 
@@ -26,7 +33,9 @@ export function formatCountdown(totalSeconds: number): string {
 
   const pad = (n: number) => n.toString().padStart(2, "0");
 
-  return hours > 0 ? `${pad(hours)}:${pad(minutes)}:${pad(secs)}` : `${pad(minutes)}:${pad(secs)}`;
+  if (hours > 0) return `${hours}h ${pad(minutes)}m ${pad(secs)}s`;
+  if (minutes > 0) return `${minutes}m ${pad(secs)}s`;
+  return `${secs}s`;
 }
 
 /** Human-readable cooldown, e.g. "24 hours" or "30 minutes". */

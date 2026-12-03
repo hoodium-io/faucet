@@ -26,10 +26,25 @@ export interface IpAllowance {
  * and caps, so a Redis flush cannot be used to drain inventory.
  *
  * Key layout:
- *   faucet:cooldown:wallet:<network>:<address>   -> "1" with TTL
- *   faucet:cooldown:ip:<network>:<ip>            -> counter with TTL
- *   faucet:nonce                                 -> reserved for future use
+ *   faucet:lock:wallet:<network>:<address>  -> "1" with TTL (in-flight lock)
+ *   faucet:budget:ip:<network>:<ip>         -> counter with TTL (window budget)
+ *   faucet:claims:<network>                 -> recent claim log
+ *
+ * The `lock:` prefix deliberately carries no claim-cooldown meaning: the cooldown
+ * lives on-chain. Keys written under the old `faucet:cooldown:` scheme held
+ * multi-hour TTLs that outlived the config change and were reported to users as
+ * cooldowns, so the rename both clarifies the role and invalidates them.
  */
+const Keys = {
+  /** Per-wallet in-flight lock. Not the claim cooldown. */
+  walletLock: (network: string, address: string) =>
+    `faucet:lock:wallet:${network}:${address.toLowerCase()}`,
+  /** Per-IP claim budget counter. */
+  ipBudget: (network: string, ip: string) => `faucet:budget:ip:${network}:${ip}`,
+  /** Audit log of recent claims. */
+  claimLog: (network: string) => `faucet:claims:${network}`,
+} as const;
+
 export class RateLimiter {
   private readonly redis: Redis;
   private readonly networkKey: string;
@@ -89,7 +104,7 @@ export class RateLimiter {
       return { allowed: true, retryAfterSeconds: 0 };
     }
 
-    const key = `faucet:cooldown:wallet:${this.networkKey}:${address.toLowerCase()}`;
+    const key = Keys.walletLock(this.networkKey, address);
 
     if (!consume) {
       const ttl = await this.redis.ttl(key);
@@ -123,7 +138,7 @@ export class RateLimiter {
       return { allowed: true, remaining: 0, resetSeconds: 0 };
     }
 
-    const key = `faucet:cooldown:ip:${this.networkKey}:${ip}`;
+    const key = Keys.ipBudget(this.networkKey, ip);
 
     const results = await this.redis.multi().incr(key).ttl(key).exec();
 
@@ -164,18 +179,16 @@ export class RateLimiter {
   }
 
   /**
-   * Releases a wallet reservation. Called when a claim fails *after* the
-   * reservation was taken, so a transient RPC error does not lock the user out
-   * for the full cooldown.
+   * Releases a wallet lock. Called when a claim fails *after* the lock was taken,
+   * so a transient RPC error does not leave the wallet blocked.
    */
   async releaseWalletCooldown(address: string): Promise<void> {
-    const key = `faucet:cooldown:wallet:${this.networkKey}:${address.toLowerCase()}`;
-    await this.redis.del(key);
+    await this.redis.del(Keys.walletLock(this.networkKey, address));
   }
 
   /** Records a successful claim reference for auditability. */
   async recordClaim(address: string, txHash: string, amount: string, token: string): Promise<void> {
-    const key = `faucet:claims:${this.networkKey}`;
+    const key = Keys.claimLog(this.networkKey);
     const entry = JSON.stringify({
       address: address.toLowerCase(),
       txHash,
@@ -194,7 +207,7 @@ export class RateLimiter {
 
   /** Number of claims recorded for this network (bounded by the trim above). */
   async recentClaimCount(): Promise<number> {
-    return this.redis.llen(`faucet:claims:${this.networkKey}`);
+    return this.redis.llen(Keys.claimLog(this.networkKey));
   }
 
   /**

@@ -168,10 +168,13 @@ cp .env.example .env && chmod 600 .env   # holds private keys
 ./scripts/deploy.sh
 ```
 
-Non-interactive variant for CI, using whatever `.env` already contains:
+### The ABI is hand-written — and verified
+
+The console cannot fetch an ABI from anywhere, so `frontend/src/lib/vaultAbi.ts`
+carries it as source. That is only safe if it provably matches the contract, so:
 
 ```bash
-./scripts/deploy.sh --yes
+cd contracts && npm run verify:abi
 ```
 
 ### Then run the app
@@ -191,6 +194,14 @@ cd frontend && npm install && npm run dev    # UI   :3001  (proxies /api)
 Open **http://localhost:3001** for the faucet and **/&#8203;#/admin** for the console.
 `dev` is hot-reload, which is what you want while developing.
 
+
+### Verify at any point
+
+```bash
+cd contracts && npm run status:devnet          # inventory, policy, pause state
+curl -s localhost:3000/api/faucet/health | jq  # chain, role, gas, redis
+```
+
 ### Reset
 
 ```bash
@@ -198,13 +209,6 @@ cd ~/faucet
 rm -rf backend/node_modules contracts/node_modules frontend/node_modules
 rm -rf contracts/artifacts contracts/cache contracts/typechain-types
 npm install --prefix backend && npm install --prefix frontend && npm install --prefix contracts
-```
-
-### Verify at any point
-
-```bash
-cd contracts && npm run status:devnet          # inventory, policy, pause state
-curl -s localhost:3000/api/faucet/health | jq  # chain, role, gas, redis
 ```
 
 ### Manual equivalent
@@ -394,15 +398,6 @@ It reads live chain state and can do everything an operator needs:
   cannot be pointed at a different vault than the one the backend serves.
 - **Wrong-network is a first-class state**, with a one-click switch that also
   *adds* Hoodium to the wallet when unknown (the normal case).
-
-### The ABI is hand-written — and verified
-
-The console cannot fetch an ABI from anywhere, so `frontend/src/lib/vaultAbi.ts`
-carries it as source. That is only safe if it provably matches the contract, so:
-
-```bash
-cd contracts && npm run verify:abi
-```
 
 compares the two as canonical signatures (exactly what ethers uses for dispatch)
 and exits non-zero on any drift. **Run it after every contract change.** It

@@ -43,8 +43,16 @@ const EnvSchema = z.object({
   REDIS_URL: z.string().default("redis://127.0.0.1:6379"),
 
   // --- Anti-abuse ---
-  /** Per-wallet cooldown in seconds (mirrors the on-chain default). */
-  CLAIM_COOLDOWN_SECONDS: z.coerce.number().int().nonnegative().default(86_400),
+  /**
+   * Short per-wallet lock, in seconds.
+   *
+   * This is NOT the claim cooldown — that lives on-chain in `tokenConfig` and is
+   * the single source of truth. This only stops a double-submit from spending gas
+   * and racing the same wallet twice while the first transaction is still in
+   * flight. It must stay well under the on-chain cooldown so it never masks a
+   * shorter cooldown that was configured on the contract.
+   */
+  CLAIM_LOCK_SECONDS: z.coerce.number().int().nonnegative().default(60),
   /** Max claims per IP per window. */
   IP_MAX_CLAIMS: z.coerce.number().int().positive().default(5),
   /** IP rate-limit window in seconds. */
@@ -140,7 +148,7 @@ export interface AppConfig {
   vaultAddress: string;
   dispenserPrivateKey: string;
   redisUrl: string;
-  cooldowns: { claimSeconds: number; ipMaxClaims: number; ipWindowSeconds: number };
+  cooldowns: { lockSeconds: number; ipMaxClaims: number; ipWindowSeconds: number };
   captcha: { provider: Env["CAPTCHA_PROVIDER"]; secretKey: string | null; siteKey: string | null };
   gas: { priorityFeeGwei: number; minRegularGasPrice: bigint; gasLimit: number };
 }
@@ -187,7 +195,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     dispenserPrivateKey: e.FAUCET_DISPENSER_PRIVATE_KEY,
     redisUrl: e.REDIS_URL,
     cooldowns: {
-      claimSeconds: e.CLAIM_COOLDOWN_SECONDS,
+      lockSeconds: e.CLAIM_LOCK_SECONDS,
       ipMaxClaims: e.IP_MAX_CLAIMS,
       ipWindowSeconds: e.IP_WINDOW_SECONDS,
     },

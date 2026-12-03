@@ -40,6 +40,9 @@ export function ClaimCard({ tokens, selected, onSelect, captcha, explorerUrl }: 
   const [state, setState] = useState<SubmitState>({ kind: "idle" });
   const [cooldownEndsAt, setCooldownEndsAt] = useState<number | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
+  // Incremented when a countdown runs out, so the status probe re-runs and confirms
+  // claimability against the chain instead of trusting the local clock.
+  const [probeNonce, setProbeNonce] = useState(0);
   const [touched, setTouched] = useState(false);
   const [captchaToken, setCaptchaToken] = useState("");
   // Bumping this remounts the CAPTCHA widget, which is how a spent token gets
@@ -79,6 +82,9 @@ export function ClaimCard({ tokens, selected, onSelect, captcha, explorerUrl }: 
       if (remaining <= 0) {
         setSecondsLeft(0);
         setCooldownEndsAt(null);
+        // Re-probe: reaching zero locally does not prove the chain agrees, and the
+        // cooldown may have been changed while this countdown was running.
+        setProbeNonce((n) => n + 1);
       } else {
         setSecondsLeft(remaining);
       }
@@ -99,9 +105,13 @@ export function ClaimCard({ tokens, selected, onSelect, captcha, explorerUrl }: 
 
     fetchStatus(trimmed, selected.address, controller.signal)
       .then((status) => {
-        if (status.retryAfterSeconds > 0) {
-          setCooldownEndsAt(Date.now() + status.retryAfterSeconds * 1000);
-        }
+        // Always overwrite, never conditionally set. A shortened cooldown (or a
+        // different token with no cooldown) must clear a target left over from an
+        // earlier probe, otherwise the countdown keeps ticking against a stale
+        // deadline that no longer exists on-chain.
+        setCooldownEndsAt(
+          status.retryAfterSeconds > 0 ? Date.now() + status.retryAfterSeconds * 1000 : null,
+        );
       })
       .catch(() => {
         // A failed status probe must not block the user: the claim endpoint
@@ -109,7 +119,7 @@ export function ClaimCard({ tokens, selected, onSelect, captcha, explorerUrl }: 
       });
 
     return () => controller.abort();
-  }, [trimmed, addressValid, selected]);
+  }, [trimmed, addressValid, selected, probeNonce]);
 
   const handleSubmit = useCallback(
     async (event: FormEvent) => {
@@ -143,8 +153,11 @@ export function ClaimCard({ tokens, selected, onSelect, captcha, explorerUrl }: 
         if (error instanceof ApiError) {
           setState({ kind: "error", message: error.message, code: error.code });
 
-          if (error.retryAfterSeconds && error.retryAfterSeconds > 0) {
-            setCooldownEndsAt(Date.now() + error.retryAfterSeconds * 1000);
+          // Only a real cooldown should start a countdown. The short in-flight lock
+          // (CLAIM_IN_FLIGHT) also carries retryAfterSeconds, but treating it as a
+          // cooldown would tell the user to wait when they should simply retry.
+          if (error.code === "COOLDOWN_ACTIVE" && (error.retryAfterSeconds ?? 0) > 0) {
+            setCooldownEndsAt(Date.now() + (error.retryAfterSeconds ?? 0) * 1000);
           }
         } else {
           setState({
