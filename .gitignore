@@ -3,7 +3,9 @@
 # ---------------------------------------------------------------------------
 .env
 .env.*
+# Templates are safe to commit: they contain names and defaults only.
 !.env.example
+!.env.production
 *.pem
 *.key
 

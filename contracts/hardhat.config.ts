@@ -48,7 +48,7 @@ const HOODIUM_NETWORKS = {
     chainId: 6592,
     // `HOODIUM_RPC_URL` is accepted as a fallback so a single variable can drive
     // both the Hardhat scripts and the backend — otherwise passing
-    // `HOODIUM_RPC_URL=... ./devnet-up.sh` retargets the preflight but Hardhat
+    // `HOODIUM_RPC_URL=... ./scripts/deploy.sh` retargets the preflight but Hardhat
     // keeps using a stale `HOODIUM_DEVNET_RPC_URL` from .env and they disagree.
     rpcUrl:
       process.env.HOODIUM_DEVNET_RPC_URL ||
@@ -94,11 +94,11 @@ const config: HardhatUserConfig = {
       //    Shanghai/Cancun/Prague/Osaka timestamps to zero, so this holds for
       //    any chain initialised from the defaults, not just the committed devnet.
       //
-      // 3. `docs/evm-compatibility.md` §EIP-5656 (MCOPY):
+      // 3. `docs/evm/evm-compatibility.md` §EIP-5656 (MCOPY):
       //      "supported in the underlying VM when Cancun is active."
       //    So MCOPY — the opcode that fails under `london` — is executable here.
       //
-      // 4. `docs/evm-compatibility.md` also states Prague is active on fresh
+      // 4. `docs/evm/evm-compatibility.md` also states Prague is active on fresh
       //    chains, and that Rune collapses Cancun → Prague → Osaka into a single
       //    upgrade. Targeting `cancun` is therefore conservative-but-correct: it
       //    emits nothing newer than what the chain has shipped.

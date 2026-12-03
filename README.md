@@ -64,9 +64,17 @@ faucet/
 │   ├── scripts/
 │   │   ├── deploy.ts           deploy + verify chain ID + write deployments/
 │   │   ├── seed-devnet.ts      fund the vault (native + mock ERC-20s)
+│   │   ├── add-token.ts        accept an EXISTING ERC-20 (e.g. HOODI)
 │   │   ├── grant-dispenser.ts  grant DISPENSER_ROLE to the backend key
-│   │   └── inspect-vault.ts    print live vault state
+│   │   ├── fund-dispenser.ts   give the dispenser RUNE for gas
+│   │   ├── inspect-vault.ts    print live vault state
+│   │   ├── verify-abi.ts       diff hand-written ABI vs compiled artifact
+│   │   └── lib/{config,fees}.ts  policy table + gas-floor overrides
 │   └── test/FaucetVault.test.ts
+├── scripts/
+│   ├── deploy.sh               interactive deploy → fund → seed → status
+│   ├── local-redis.sh          local Redis start/stop/status/reset
+│   └── derive-address.mjs      verify a private key matches an address
 ├── backend/                    Express + ethers v6 + Redis
 │   └── src/
 │       ├── config.ts           env validation + Hoodium network table
@@ -79,18 +87,20 @@ faucet/
 │   └── src/
 │       ├── components/         public claim flow
 │       ├── admin/              ← vault admin console (#/admin)
-│       │   ├── AdminPage.tsx   page shell + hash route target
-│       │   ├── useAdmin.ts     wallet + chain state, tx lifecycle
+│       │   ├── AdminPage.tsx       page shell + hash route target
+│       │   ├── useAdmin.ts         wallet + chain state, tx lifecycle
 │       │   ├── WalletPanel.tsx     connect, roles, wrong-network switch
 │       │   ├── PolicyPanel.tsx     drip/cooldown/cap editor
 │       │   ├── InventoryPanel.tsx  deposit / withdraw
-│       │   └── ControlsPanel.tsx   pause, cooldown, roles, rescue
+│       │   ├── DepositTokenForm.tsx ERC-20 deposit (dropdown + manual)
+│       │   └── ControlsPanel.tsx   pause, cooldown, roles, rescue, funding
 │       └── lib/
 │           ├── vaultAbi.ts     hand-written ABI (verified by verify:abi)
 │           ├── adminVault.ts   typed vault + ERC-20 wrappers
 │           └── wallet.ts       EIP-1193 connect / chain switch
-├── docker-compose.yml
-└── .env.example
+├── docker-compose.yml          redis + api + nginx (production model)
+├── .env.example                local dev template
+└── .env.production             VPS template (copy to .env on the server)
 ```
 
 ## Hoodium network parameters
@@ -103,52 +113,117 @@ Verified against the chain repo (`docs/networks.md`, `utils/utils.go`).
 | Testnet | `rune_6591-1` | 6591 | RUNE (18 dp) | ✅ pre-wired |
 | ~~Mainnet~~ | ~~`rune_6590-1`~~ | ~~6590~~ | ~~RUNE~~ | ❌ **not supported** |
 
-Devnet exposes standard Ethereum JSON-RPC on `8545`. RUNE and HOODI are **native
-precompiles** on Hoodium (not deployed contracts) — which is exactly why the
-faucet holds inventory in a vault and transfers it, rather than trying to mint.
+| Service | URL |
+|---|---|
+| Public RPC (EVM JSON-RPC) | **`https://rpc.hoodium.dev`** |
+| Block explorer | **`https://blockdium.io`** |
 
-Mainnet is omitted because the premise of a faucet — freely distributable tokens
-— only holds where the tokens have no value.
+Devnet exposes standard Ethereum JSON-RPC. RUNE and HOODI are **native precompiles**
+on Hoodium (not deployed contracts) — which is exactly why the faucet holds inventory
+in a vault and transfers it, rather than trying to mint.
+
+Mainnet is omitted because the premise of a faucet — freely distributable tokens —
+only holds where the tokens have no value.
+
+## Prerequisites (fresh machine)
+
+Nothing here is installed for you. On a brand-new local computer, install these first —
+`deploy.sh` and `local-redis.sh` assume they exist and only check for them.
+
+| Tool | Version | Needed for |
+|---|---|---|
+| **Node.js** | **≥ 24** (developed on v24.20.0) | backend, frontend, Hardhat |
+| **Docker** | any current release | local Redis only — **not** needed on the VPS |
+| Git | any | cloning |
+
+Node.js and npm are **not** covered here; install them however you normally do. The
+version above is the floor this project is developed and tested against.
+
+### Docker (local Redis only)
+
+**You do not need Docker on the VPS** — `docker compose` runs the whole stack there.
+Docker is needed **only** for `./scripts/local-redis.sh`, which the backend requires.
+
+```bash
+# Debian / Ubuntu
+sudo apt-get update && sudo apt-get install -y docker.io
+sudo systemctl enable --now docker
+
+# Run docker without sudo (needed by local-redis.sh)
+sudo usermod -aG docker "$USER"
+newgrp docker        # or log out and back in
+
+docker --version     # verify
+```
 
 ## Quick start (devnet)
 
-There is a one-command path once `.env` is filled in:
+**One command, interactive.** It prompts for each input (prefilled from `.env`, so
+Enter keeps the current value), then compiles, verifies the ABI, deploys, funds the
+dispenser, seeds inventory and prints live state:
 
 ```bash
-./scripts/devnet-up.sh      # compile → verify:abi → deploy → seed → status
+cp .env.example .env && chmod 600 .env   # holds private keys
+./scripts/deploy.sh
 ```
 
-The manual equivalent, with each step explained:
+Non-interactive variant for CI, using whatever `.env` already contains:
 
 ```bash
-# 0. Environment
-cp .env.example .env
-chmod 600 .env          # it will hold a private key
-#    See "Getting the two keys" below for what to put in it.
+./scripts/deploy.sh --yes
+```
 
+### Then run the app
+
+`shell` holds the terminal open, so run it in its own window and the dev servers in
+another:
+
+```bash
+# terminal 1 — Redis; closing this window stops it
+./scripts/local-redis.sh shell
+
+# terminal 2 — the app
+cd backend  && npm install && npm run dev    # API  :3000
+cd frontend && npm install && npm run dev    # UI   :3001  (proxies /api)
+```
+
+Open **http://localhost:3001** for the faucet and **/&#8203;#/admin** for the console.
+`dev` is hot-reload, which is what you want while developing.
+
+### Verify at any point
+
+```bash
+cd contracts && npm run status:devnet          # inventory, policy, pause state
+curl -s localhost:3000/api/faucet/health | jq  # chain, role, gas, redis
+```
+
+### Manual equivalent
+
+`deploy.sh` wraps these; run them by hand if you want each step explicit:
+
+```bash
 # 1. Contracts
-cd contracts
-npm install
-npm test                 # vault unit tests on the in-process chain
-npm run deploy:devnet    # writes deployments/hoodiumDevnet.json
+cd contracts && npm install && npm test
+npm run deploy:devnet                                  # writes deployments/hoodiumDevnet.json
+FAUCET_DISPENSER_ADDRESS=0x... npm run grant-dispenser:devnet
+FAUCET_SEED_NATIVE_RUNE=1000 npm run seed:devnet
 
-# 2. Grant the backend's dispenser key
-cd ../contracts && FAUCET_DISPENSER_ADDRESS=0x... npm run grant-dispenser:devnet
-
-# 3. Inventory
-FAUCET_SEED_NATIVE_RUNE=100 FAUCET_SEED_DEPLOY_MOCKS=true npm run seed:devnet
-
-# 4. Run  (Redis is mandatory — see below)
-docker run -d --name faucet-redis -p 6379:6379 redis:7-alpine
-cd ../backend && npm install && npm run dev     # API on :3000
-cd ../frontend && npm install && npm run dev    # UI on :3001 (proxies /api)
+# 2. Run
+cd ../backend  && npm run dev
+cd ../frontend && npm run dev
 ```
 
-Verify at any point:
+### RPC
+
+Default is the **public devnet**: `https://rpc.hoodium.dev` (chain ID 6592,
+`Hoodium/0.5.1`). Set `HOODIUM_RPC_URL` to retarget it.
+
+For isolated contract work there is also `hoodiumDevnetLocal` (same chain ID,
+`http://127.0.0.1:8545`), so a local node stays available without touching the
+shared chain:
 
 ```bash
-cd contracts && npm run status:devnet        # inventory, policy, pause state
-curl -s localhost:3000/api/faucet/health | jq
+cd contracts && npx hardhat run scripts/deploy.ts --network hoodiumDevnetLocal
 ```
 
 ### Getting the two keys
@@ -208,18 +283,54 @@ Compare the printed address with `0x7660eef3…`. **If it does not match, stop**
 a wrong key means a faucet that cannot pay gas, and the error only appears later as
 "insufficient funds" during a claim.
 
-### Why Redis is required
+### Redis — required, but local-only on purpose
 
 The claim pipeline stores cooldowns and per-IP allowances in Redis. Without it every
-claim fails closed (`Stream isn't writeable and enableOfflineQueue options is false`).
-The backend's startup preflight checks this and refuses to start with:
+claim fails closed (`Stream isn't writeable and enableOfflineQueue options is false`),
+and the backend's startup preflight refuses to start:
 
 ```
 redis : UNREACHABLE — every claim will fail closed
 ```
 
-`docker compose` is provided, but note the plugin is **not installed on every
-machine**; `docker run … redis:7-alpine` above is the portable alternative.
+**`./scripts/local-redis.sh` manages it, and the container has `--restart no`.** A dev
+machine should not hold a 24/7 container for a service you only need while testing,
+so it runs only when you ask:
+
+```bash
+./scripts/local-redis.sh shell     # FOREGROUND: stops when you close the terminal
+./scripts/local-redis.sh start     # detached: keeps running after the shell exits
+./scripts/local-redis.sh stop      # frees memory, keeps data
+./scripts/local-redis.sh status    # state, policy, appendonly, key count
+./scripts/local-redis.sh reset     # delete container + volume (clears cooldowns)
+```
+
+**`shell` is the recommended local mode.** `start` detaches from the terminal (Docker
+daemon owns the process), so Redis keeps running after you close the window. `shell` ties
+the container's lifetime to the terminal: Ctrl-C or closing the window stops it. Both
+create the container only once, and both keep data in the `--appendonly` volume.
+
+### What these scripts assume (they are not installers)
+
+| Script | Installs Docker? | Installs Redis? | Touches Redis at all? |
+|---|---|---|---|
+| `scripts/deploy.sh` | ❌ no | ❌ no | ❌ **no** — chain work only |
+| `scripts/local-redis.sh` | ❌ no (checks and tells you) | ✅ creates the container | ✅ yes |
+
+So Docker is a **manual prerequisite** — see
+[Prerequisites (fresh machine)](#prerequisites-fresh-machine) above. If it is missing,
+`local-redis.sh` says so explicitly rather than failing with `docker: command not found`.
+
+Data lives in the named volume `faucet-redis-data` with **`--appendonly yes`**, so
+cooldowns survive `stop`/`start` — important, because losing them for even 60s lets a
+wallet claim twice. `reset` is the deliberate way to wipe them.
+
+**Production is different**: `docker-compose.yml` runs Redis with a named volume *and*
+a restart policy, which is the correct model for a long-lived server. The
+local-only rule applies to this helper script, not to deployment.
+
+> `docker compose` is provided, but the plugin is not installed on every machine.
+> `./scripts/local-redis.sh` is the dependency-free alternative for local work.
 
 
 ### Key separation — do not skip this
@@ -315,8 +426,58 @@ requires `hardhat compile` first, since it reads the artifact.
 The frontend therefore needs `npm install` (it now depends on `ethers`) before the
 console will build.
 
-## API
+## Gas — the two-tier floor (read before touching fees)
 
+Hoodium enforces **two** minimum gas prices (`x/feemarket` params, from the chain's
+`app/ante/evm/deployment_fee.go`):
+
+| Transaction kind | Floor |
+|---|---|
+| Regular (transfer, contract call) | `2.5e12` arune/gas |
+| Contract deployment (empty `to`) | `5e12` arune/gas |
+
+Two consequences that have already caused failed deploys and a hung claim:
+
+**1. The floor is checked against the *effective* price, not the fee cap.**
+
+```
+effective = min(maxFeePerGas, baseFee + maxPriorityFeePerGas)
+```
+
+The devnet base fee is `2e10`, so a small tip (EIP-1559 default ~1 gwei) gives
+`min(maxFee, 2e10 + 1e9) ≈ 2.1e10` — far below the floor, and the transaction is
+rejected **no matter how high `maxFeePerGas` is**. The chain's own ante comment says
+exactly this: *"the users must increase the GasTipCap (priority fee)"*.
+
+**So the tip carries the floor.** `contracts/scripts/lib/fees.ts` does it for you:
+
+```ts
+maxPriorityFeePerGas = floor          // 5e12 deploy, 2.5e12 regular
+maxFeePerGas         = floor + baseFee
+```
+
+Applied to every deployment (`deploy.ts`, `seed-devnet.ts`) and mirrored in the
+backend's `dispense()` via `MIN_REGULAR_GAS_PRICE`.
+
+**2. `eth_gasPrice` reports the *regular* floor.** Hardhat/ethers auto-fill `2.5e12`
+for everything, so a deployment is always 2× short. That is why deployments **must**
+pass explicit overrides — omitting them fails with:
+
+```
+contract deployment requires a gas price of at least 5000000000000,
+got 2500000000000
+```
+
+### Supply is at its cap — and that is fine
+
+`arune` supply sits exactly at `runetoken.MaxSupply` (10,000,000,000 RUNE) from
+genesis, because the whole supply is emitted up front (9B premine + 1B reward reserve).
+An earlier EVM bug turned every transfer into a mint, so transfers failed once supply
+reached the cap; that is **fixed** in `x/evm/keeper/statedb.go` (`CommitAccounts`
+settles the net balance change, so ordinary transfers create no coins). No faucet-side
+workaround is needed or wanted — raising `MaxSupply` would mask a bug rather than fix it.
+
+## API
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -355,25 +516,143 @@ The deploy script **verifies the RPC chain ID** against the network name and
 refuses to run on a mismatch, so a wrong `.env` cannot deploy a faucet to the
 wrong chain.
 
-## Docker
+## Deploying to a VPS
+
+The faucet runs as a **standalone stack**. Its only tie to the explorer is the
+`blockdium.io` link in the UI, which is just a URL.
+
+The VPS needs three outbound reachable things and one inbound:
+
+| | Value |
+|---|---|
+| Outbound: chain RPC | `https://rpc.hoodium.dev` (already the default) |
+| Outbound: explorer | `https://blockdium.io` (links only) |
+| Internal: Redis | `redis-cache:6379` on the compose network |
+| Inbound: HTTP/HTTPS | just the frontend container (`:8080` → nginx) |
+
+### Step 0 — install Docker + Compose (do this once)
+
+A fresh VPS usually has **neither**. Docker Engine and the Compose plugin are separate
+packages, and a Compose *binary* is not the same as the plugin.
 
 ```bash
-cp .env.example .env    # fill in vault address + dispenser key
-docker compose up --build
+# Debian / Ubuntu
+sudo apt-get update
+sudo apt-get install -y docker.io docker-compose-v2
+sudo systemctl enable --now docker
+
+# Add yourself to the docker group so `docker` works without sudo
+sudo usermod -aG docker "$USER"
+newgrp docker        # or log out and back in
+
+# Verify BOTH parts — the plugin is the one that is often missing
+docker --version
+docker compose version
 ```
 
-Three services: `redis-cache` (AOF-persisted, so cooldowns survive restarts),
-`backend-api` (bound to `127.0.0.1:3000`) and `frontend` (nginx on `:8080`,
-proxying `/api`). The browser stays single-origin, so no CORS setup is needed.
+If `docker compose version` fails with `unknown command: docker compose`, the plugin is
+missing. Either install `docker-compose-plugin` (Docker's own repo) or use the
+standalone `docker-compose` binary and run `docker-compose …` instead.
 
-Contract deployment is intentionally **not** containerised: it would require the
-admin key inside the image.
+> ⚠️ Docker's convenience script (`get.docker.com`) is fine, but prefer your distro's
+> packages where available — they get security updates through `apt`.
+
+### Steps
+
+```bash
+# 1. Clone and configure (on the VPS)
+git clone https://github.com/hoodium-io/faucet && cd faucet
+cp .env.production .env && chmod 600 .env
+#    then fill in: FAUCET_VAULT_ADDRESS, FAUCET_DISPENSER_PRIVATE_KEY,
+#    CAPTCHA_SECRET_KEY, CAPTCHA_SITE_KEY, CORS_ORIGINS (real domain)
+
+# 2. Bring the stack up (`-d` = detached, stays running after you disconnect)
+docker compose up -d --build
+
+# 3. Confirm all three services are healthy
+docker compose ps
+
+# 4. Put TLS in front (nginx/caddy on the host, or a Cloudflare tunnel)
+```
+
+### What `docker compose up -d` creates
+
+All three services start together, and Redis is created for you — **no separate Redis
+step, and no `scripts/local-redis.sh` on the server.**
+
+| Service | Container name | Restart policy | Persistence |
+|---|---|---|---|
+| Redis | `hoodium-faucet-redis-cache-1` | `unless-stopped` | named volume `hoodium-faucet_redis-data` |
+| API | `hoodium-faucet-backend-api-1` | `unless-stopped` | — |
+| Frontend | `hoodium-faucet-frontend-1` | `unless-stopped` | — |
+
+The `hoodium-faucet` prefix comes from `name:` at the top of `docker-compose.yml`. It is
+pinned deliberately: without it, compose derives the project name from the **directory**
+name, so cloning into `faucet-prod/` instead of `faucet/` would create a *different*
+volume and silently start with empty cooldowns.
+
+So Redis **is** always alive on the VPS, by design — that is the opposite of the local
+rule, where `scripts/local-redis.sh` deliberately runs it only on demand. `unless-stopped`
+means: start at boot, restart after a crash, but stay down if you `docker compose stop`.
+
+⚠️ **Name collision caveat.** The compose container is `hoodium-faucet-redis-cache-1`,
+**not** `faucet-redis`. The latter is what `scripts/local-redis.sh` creates locally, and it
+publishes host port `6379` — whereas the compose service is **internal only** (no
+`ports:` entry), reachable solely by the API container over `faucet-net`. So on the VPS
+there is no port `6379` exposed to the host at all, which is the correct posture.
+
+### Managing it afterwards
+
+```bash
+docker compose ps                 # status of all three
+docker compose logs -f backend-api
+docker compose restart backend-api
+docker compose down               # stop + remove containers (volume survives)
+docker compose down -v            # ALSO deletes the Redis volume (clears cooldowns)
+```
+
+**`.env.production` is the VPS template.** It differs from `.env.example` in ways that
+matter, and every difference is why the file exists:
+
+| Setting | `.env.example` (local) | `.env.production` (VPS) |
+|---|---|---|
+| `CORS_ORIGINS` | `http://localhost:3001` | the real `https://` origin |
+| `CAPTCHA_PROVIDER` | `none` | **`turnstile`** — startup fails until keys are set |
+| `FAUCET_SEED_*` | seeding values | absent — the server does not seed |
+| Deploy keys | present | **absent by design** — the VPS cannot deploy |
+| `NODE_ENV` | development | `production` (baked into the image) |
+
+Both files are documentation-only templates. Nothing reads `.env.production` at
+runtime: `cp .env.production .env` is the step that makes it live, because the backend
+loads `.env` and compose reads `.env` from the compose directory.
+
+### What differs from local development
+
+| | Local dev | VPS |
+|---|---|---|
+| Redis | `./scripts/local-redis.sh`, `--restart no`, stops with the session | compose service, restart policy, named volume |
+| Frontend | Vite dev server `:3001` | nginx container `:8080` (+ TLS in front) |
+| `CORS_ORIGINS` | `http://localhost:3001` | **the real public origin** |
+| CAPTCHA | `none` is acceptable | **must be enabled** |
+| Contract deploy | `./scripts/deploy.sh` | same script, run once (admin key never lives on the server) |
+
+⚠️ **Do not put the admin/treasurer key on the VPS.** Only the *dispenser* key belongs
+there — it can only `dispense()` within the on-chain policy. Policy changes are made
+from your own machine via the admin console, which signs with your wallet.
+
+⚠️ The compose file binds the API to `127.0.0.1:3000`, so only nginx on the same host
+can reach it. Keep it that way; do not publish `3000` to the internet.
 
 ## Security notes
 
-- **Never enable the `personal` JSON-RPC namespace** on a node serving this
-  faucet. Hoodium excludes it by default; enabling it exposes unauthenticated
-  node-side signing.
+- **This app runs no node, so node-level RPC hardening is not its concern.** The faucet
+  is a plain client: it speaks to a remote RPC over HTTPS and holds only the dispenser
+  key. The `personal` JSON-RPC namespace warning (node-side, unauthenticated signing)
+  applies to whoever operates the *node* — documented in the chain repo's
+  `docs/evm/evm-wallets.md` and `docs/validator.md`, not here.
+- The one node-facing fact that *does* matter here: the faucet needs an RPC that serves
+  the standard `eth_*` methods. It never calls `personal_*`, `debug_*`, `txpool_*` or
+  `miner_*`, so a correctly locked-down public RPC is exactly what it expects.
 - `.env` is gitignored. If a key is ever committed, rotate it and revoke the role.
 - `contracts/deployments/` is gitignored by default because it records live
   admin/dispenser addresses. Remove that rule if you want them public.

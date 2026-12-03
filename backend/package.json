@@ -6,7 +6,7 @@
   "description": "Hoodium Network faucet API: validation, anti-abuse and vault dispense.",
   "main": "dist/server.js",
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   },
   "scripts": {
     "dev": "tsx watch src/server.ts",

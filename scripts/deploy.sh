@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Hoodium faucet — devnet bring-up (interactive)
+# Hoodium faucet — deploy (interactive)
 # ==============================================================================
 # Runs the full sequence in the right order and stops on the first failure:
 #
@@ -14,8 +14,8 @@
 #   8. status    — print live vault state
 #
 # Usage:
-#   ./scripts/devnet-up.sh              # interactive
-#   ./scripts/devnet-up.sh --yes        # accept every .env value without prompting
+#   ./scripts/deploy.sh              # interactive
+#   ./scripts/deploy.sh --yes        # accept every .env value without prompting
 #
 # Every prompt shows the current .env value (if any) and takes it when you press
 # Enter, so re-running against an existing .env is a series of Enters.
@@ -52,7 +52,7 @@ step "Configuration"
 # them, which is what the child scripts (hardhat, seed, deploy) rely on.
 #
 # Values already present in the ENVIRONMENT win over the file: a caller doing
-# `HOODIUM_RPC_URL=... ./devnet-up.sh --yes` (or CI) must not be silently
+# `HOODIUM_RPC_URL=... ./scripts/deploy.sh --yes` (or CI) must not be silently
 # overridden by a stale `.env`. Snapshot them, source the file, then restore.
 if [ -f "$ENV_FILE" ]; then
   _preset_rpc="${HOODIUM_RPC_URL:-}"
@@ -255,17 +255,14 @@ Next steps.
   1. Add this to .env (repo root) — the backend reads it at startup:
        FAUCET_VAULT_ADDRESS=$VAULT
 
-  2. Start Redis (the backend refuses to run without it):
-       docker run -d --name faucet-redis -p 6379:6379 redis:7-alpine
+  2. Start Redis (the backend refuses to run without it), in its own terminal:
+       ./scripts/local-redis.sh shell
+     Runs in the foreground: closing that terminal stops Redis. Use `start`
+     instead if you want it detached in the background.
 
-  3. Start the API and the UI. `dev` is hot-reload; `start` serves a built bundle
-     (run the matching `build` first):
+  3. Start the API and the UI (dev servers, hot-reload):
        cd backend  && npm run dev      # :3000
        cd frontend && npm run dev      # :3001  (proxies /api)
-
-       production:
-       cd backend  && npm run build && npm start
-       cd frontend && npm run build && npm start
 
   4. Open the admin console:  http://localhost:3001/#/admin
 

@@ -8,6 +8,12 @@
 # The contracts are NOT containerised: Hardhat deploys them from the host or CI
 # against the network in .env. A container that could deploy contracts would need
 # the admin key inside the image, which is the opposite of the intended model.
+
+# Pin the project name. Without this it defaults to the directory name, so cloning
+# into `faucet-prod/` instead of `faucet/` would silently create a DIFFERENT volume
+# (`faucet-prod_redis-data`) and start with empty cooldowns.
+name: hoodium-faucet
+
 services:
   redis-cache:
     image: redis:7-alpine
@@ -45,6 +51,9 @@ services:
       # every request would appear to come from the frontend container's IP and
       # the per-IP budget would be shared by all users.
       TRUST_PROXY: "1"
+      # Browser origin allowed to call the API. MUST be set to the real site URL in
+      # production — `localhost` will not match a public domain and every browser
+      # claim would hit CORS.
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
 
       HOODIUM_NETWORK: ${HOODIUM_NETWORK:-devnet}

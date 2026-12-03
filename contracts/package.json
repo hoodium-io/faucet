@@ -4,6 +4,9 @@
   "private": true,
   "license": "MIT",
   "description": "FaucetVault + devnet test tokens for the Hoodium Network faucet.",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "build": "hardhat compile",
     "clean": "hardhat clean && rm -rf cache artifacts typechain-types",
