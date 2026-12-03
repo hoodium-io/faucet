@@ -6,22 +6,21 @@
 # "redis : UNREACHABLE"), but a local dev machine should NOT keep a container
 # running 24/7 — it holds memory for a service you only need while testing.
 #
-# Two modes, pick by how you want the lifetime tied:
+# Usage:
 #
-#   ./scripts/local-redis.sh shell   # RECOMMENDED locally: runs in the FOREGROUND.
-#                                    # Closing the terminal (or Ctrl-C) STOPS Redis.
-#   ./scripts/local-redis.sh start   # Detached: keeps running after the shell exits.
+#   ./scripts/local-redis.sh shell   # FOREGROUND: runs until you close the terminal.
+#                                    # Closing it (or Ctrl-C) STOPS Redis.
+#   ./scripts/local-redis.sh start   # detached: keeps running after the shell exits.
 #                                    # Use `stop` when you are done.
 #
-# `shell` is the right choice for a machine you develop on: the container lives
-# exactly as long as the terminal session that started it. `start`/`stop` exist for
-# when you want it in the background (e.g. running the backend from another terminal).
-#
-#   ./scripts/local-redis.sh stop    # stop, frees memory immediately
+#   ./scripts/local-redis.sh stop    # stop now, frees memory, keeps cooldowns
 #   ./scripts/local-redis.sh status  # is it up, and is the data dir there?
 #   ./scripts/local-redis.sh reset   # stop + delete container AND data (fresh cooldowns)
 #
-# Either way the container has `--restart no`, so it never survives a reboot.
+# `shell` is the recommended local mode: the container lives exactly as long as
+# the terminal session that started it, which is what a dev machine wants.
+#
+# The container has `--restart no`, so it never survives a reboot either.
 #
 # Production does NOT use this script: docker-compose.yml runs Redis with a named
 # volume and a restart policy, which is the right model for a long-lived server.
@@ -190,7 +189,7 @@ case "${1:-}" in
   status) require_docker; cmd_status ;;
   reset)  require_docker; cmd_reset ;;
   *)
-    sed -n '2,30p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,26p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit 1
     ;;
 esac

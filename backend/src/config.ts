@@ -9,6 +9,10 @@ import { z } from "zod";
 const EnvSchema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   PORT: z.coerce.number().int().positive().default(3000),
+  // Interface the HTTP server binds to. Loopback by default so a local dev run is
+  // not reachable from the LAN; set 0.0.0.0 only when something in front of it
+  // needs to connect, such as the Docker network or a reverse proxy.
+  HOST: z.string().min(1).default("127.0.0.1"),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
 
   /** Comma-separated list of allowed browser origins. */
@@ -127,6 +131,8 @@ export const MAINNET_CHAIN_ID = 6590;
 export interface AppConfig {
   env: Env["NODE_ENV"];
   port: number;
+  /** Interface the HTTP server binds to. */
+  host: string;
   logLevel: Env["LOG_LEVEL"];
   corsOrigins: string[];
   network: NetworkMeta;
@@ -172,6 +178,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   return {
     env: e.NODE_ENV,
     port: e.PORT,
+    host: e.HOST,
     logLevel: e.LOG_LEVEL,
     corsOrigins: e.CORS_ORIGINS.split(",").map((o) => o.trim()).filter(Boolean),
     network: NETWORKS[e.HOODIUM_NETWORK],

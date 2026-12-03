@@ -191,6 +191,15 @@ cd frontend && npm install && npm run dev    # UI   :3001  (proxies /api)
 Open **http://localhost:3001** for the faucet and **/&#8203;#/admin** for the console.
 `dev` is hot-reload, which is what you want while developing.
 
+### Reset
+
+```bash
+cd ~/faucet
+rm -rf backend/node_modules contracts/node_modules frontend/node_modules
+rm -rf contracts/artifacts contracts/cache contracts/typechain-types
+npm install --prefix backend && npm install --prefix frontend && npm install --prefix contracts
+```
+
 ### Verify at any point
 
 ```bash
@@ -276,16 +285,15 @@ so it runs only when you ask:
 
 ```bash
 ./scripts/local-redis.sh shell     # FOREGROUND: stops when you close the terminal
-./scripts/local-redis.sh start     # detached: keeps running after the shell exits
 ./scripts/local-redis.sh stop      # frees memory, keeps data
 ./scripts/local-redis.sh status    # state, policy, appendonly, key count
 ./scripts/local-redis.sh reset     # delete container + volume (clears cooldowns)
 ```
 
-**`shell` is the recommended local mode.** `start` detaches from the terminal (Docker
-daemon owns the process), so Redis keeps running after you close the window. `shell` ties
-the container's lifetime to the terminal: Ctrl-C or closing the window stops it. Both
-create the container only once, and both keep data in the `--appendonly` volume.
+**`shell` is the local mode** — it ties the container's lifetime to the terminal, so
+Ctrl-C or closing the window stops Redis. Data lives in an `--appendonly` volume, so
+`stop` keeps cooldowns while `reset` clears them. (`start` also exists in the script for
+running it detached; local development does not need it.)
 
 ### What these scripts assume (they are not installers)
 
@@ -651,5 +659,3 @@ can reach it. Keep it that way; do not publish `3000` to the internet.
   path is `withdraw()`, so accounting stays honest.
 - `MockERC20` is for provisioning inventory on a devnet that has no real ERC-20.
   On testnet with real assets, skip it and deposit the real token instead.
-
-

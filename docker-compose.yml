@@ -46,6 +46,10 @@ services:
     environment:
       NODE_ENV: production
       PORT: "3000"
+      # Must be 0.0.0.0 inside the container: the nginx container connects over the
+      # compose network, so a 127.0.0.1 bind would be unreachable. Exposure is still
+      # controlled by the host-side mapping above (127.0.0.1:3000:3000).
+      HOST: "0.0.0.0"
       LOG_LEVEL: ${LOG_LEVEL:-info}
       # `trust proxy` = 1 because nginx forwards X-Forwarded-For. Without it,
       # every request would appear to come from the frontend container's IP and

@@ -82,8 +82,11 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  const server = app.listen(config.port, () => {
-    console.log(`Listening on http://0.0.0.0:${config.port}`);
+  const server = app.listen(config.port, config.host, () => {
+    // Show 127.0.0.1 as a clickable URL; 0.0.0.0 means "all interfaces", which is
+    // not an address a browser can open, so label it as such.
+    const shown = config.host === "0.0.0.0" ? `0.0.0.0 (all interfaces)` : config.host;
+    console.log(`Listening on http://${shown}:${config.port}`);
   });
 
   // Graceful shutdown: stop accepting connections, then release Redis and RPC.
