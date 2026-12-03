@@ -1,26 +1,25 @@
 #!/usr/bin/env bash
 # Hoodium Faucet — nginx reverse proxy with TLS
 #
-# Purpose: put the faucet on one HTTPS origin. nginx serves the built SPA from
-# disk and proxies /api/ to the backend, so the browser only ever talks to one
-# host. That removes CORS from the picture entirely: `CORS_ORIGINS` can stay at
-# its placeholder because no cross-origin request is ever made.
+# Purpose: put the faucet on one HTTPS origin. The frontend container already
+# serves the SPA and proxies /api/ to the backend, so this vhost just terminates
+# TLS and forwards everything to it. One origin means the browser never makes a
+# cross-origin request, which keeps CORS out of the picture entirely.
 #
 #   Usage (on the VPS, from the repo root):
 #     sudo bash scripts/nginx-setup.sh
 #
-#   To skip the prompts:
+#   It prompts for the domain and email. To skip the prompts:
 #     sudo DOMAIN=faucet.hoodium.dev CERT_EMAIL=ops@hoodium.io bash scripts/nginx-setup.sh
 #
 #   Requirements:
 #     - the domain already resolves to this server
 #     - ports 80/443 open (sudo ufw allow 'Nginx Full')
-#     - the SPA built: cd frontend && npm run build   (produces frontend/dist)
-#     - the backend running and reachable at API_UPSTREAM
+#     - the stack running: docker compose up -d
 #
 # What it does, in order:
 #   1. installs and enables nginx + certbot if missing
-#   2. writes the vhost (static root + /api proxy) and disables the stock default
+#   2. writes the reverse-proxy vhost and disables the stock default site
 #   3. validates the config, then reloads nginx
 #   4. obtains a Let's Encrypt certificate (--redirect adds HTTP->HTTPS)
 #
@@ -30,12 +29,10 @@ set -euo pipefail
 DOMAIN="${DOMAIN:-}"
 CERT_EMAIL="${CERT_EMAIL:-}"
 
-# Where the built SPA lives. `frontend/dist` is Vite's default outDir, and
-# MANUAL-DEPLOY.md tells you to build in place, so this is the common case.
-WEB_ROOT="${WEB_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/frontend/dist}"
-
-# The backend listens on loopback only; nginx is the sole public entry point.
-API_UPSTREAM="${API_UPSTREAM:-http://127.0.0.1:3000}"
+# The frontend container publishes this port. Proxying here (rather than straight
+# to the API) means the container's own nginx still handles /api/, so there is
+# one code path for both compose and non-compose deployments.
+API_UPSTREAM="${API_UPSTREAM:-http://127.0.0.1:8080}"
 # -----------------------------------------------------------------------------
 
 if [[ $EUID -ne 0 ]]; then
@@ -52,15 +49,6 @@ fi
 
 if [[ -z "${DOMAIN}" || -z "${CERT_EMAIL}" ]]; then
   echo "error: both a domain and an email are required" >&2
-  exit 1
-fi
-
-# Fail before touching nginx rather than serving an empty site behind a valid
-# certificate.
-if [[ ! -f "${WEB_ROOT}/index.html" ]]; then
-  echo "error: no SPA build at ${WEB_ROOT}" >&2
-  echo "       run: cd frontend && npm run build" >&2
-  echo "       or set WEB_ROOT=/path/to/dist" >&2
   exit 1
 fi
 
@@ -93,40 +81,23 @@ server {
     listen [::]:80;
     server_name ${DOMAIN};
 
-    root ${WEB_ROOT};
-    index index.html;
-
-    # The API is same-origin from the browser's point of view, so no CORS.
-    location /api/ {
-        proxy_pass ${API_UPSTREAM}/api/;
+    # The frontend container serves the SPA and proxies /api/ to the API, so one
+    # upstream handles everything. Keeping a single origin means the browser
+    # never makes a cross-origin request and CORS stays out of the picture.
+    location / {
+        proxy_pass ${API_UPSTREAM};
         proxy_http_version 1.1;
         proxy_set_header Host              \$host;
         proxy_set_header X-Real-IP         \$remote_addr;
         # The backend reads this for the per-IP claim budget. Without it every
-        # user shares the proxy's IP and the budget would throttle everyone.
+        # user shares this proxy's IP and the budget would throttle everyone.
         proxy_set_header X-Forwarded-For   \$proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_set_header Upgrade           \$http_upgrade;
+        proxy_set_header Connection        "upgrade";
 
-        proxy_read_timeout 60s;
-    }
-
-    # Vite emits content-hashed filenames, so these can be cached forever.
-    location /assets/ {
-        expires 1y;
-        add_header Cache-Control "public, immutable";
-        try_files \$uri =404;
-    }
-
-    # index.html must never be cached, or a deploy leaves clients on stale
-    # asset hashes that no longer exist.
-    location = /index.html {
-        add_header Cache-Control "no-cache, no-store, must-revalidate";
-    }
-
-    # SPA fallback. The app routes with hash fragments, but this keeps deep
-    # links and any future path-based route working.
-    location / {
-        try_files \$uri \$uri/ /index.html;
+        # Claims sign and broadcast a transaction, so allow more than the default.
+        proxy_read_timeout 90s;
     }
 }
 CONF
@@ -162,10 +133,17 @@ Check the stack is serving:
   systemctl status nginx
   curl -s https://${DOMAIN}/api/faucet/health
 
-If that returns 502, nginx cannot reach the API. Check the backend:
+If that returns 502, nginx cannot reach the frontend container:
 
   curl -s ${API_UPSTREAM}/api/faucet/health        # from the VPS itself
-  docker compose ps                               # if running under compose
-  docker compose logs --tail=30 backend-api
+  docker compose ps
+  docker compose logs --tail=30 frontend
+
+Remember to add the origin to the backend allowlist, or the API will refuse
+browser requests once CORS applies to a real domain:
+
+  CORS_ORIGINS=https://${DOMAIN}
+
+DONE
 
 DONE

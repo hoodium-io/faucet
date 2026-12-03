@@ -552,8 +552,16 @@ docker compose up -d --build
 # 3. Confirm all three services are healthy
 docker compose ps
 
-# 4. Put TLS in front (nginx/caddy on the host, or a Cloudflare tunnel)
+# 4. Put TLS in front (interactive — prompts for domain + email)
+sudo bash scripts/nginx-setup.sh
 ```
+
+Step 4 installs nginx and certbot, writes a reverse-proxy vhost for your domain, and
+obtains a Let's Encrypt certificate with an HTTP→HTTPS redirect. It proxies everything
+to the frontend container on `127.0.0.1:8080`, which already serves the SPA and forwards
+`/api/` to the API — so the browser sees a single origin and CORS never comes into play.
+Afterwards, set `CORS_ORIGINS=https://<domain>` anyway and `docker compose up -d` to
+restart with it.
 
 ### What `docker compose up -d` creates
 
