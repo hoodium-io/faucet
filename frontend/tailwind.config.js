@@ -15,6 +15,7 @@ export default {
           600: "#2f3845",
         },
         accent: {
+          300: "#fde68a", // light amber, for hover/link states on dark surfaces
           400: "#fcd34d",
           500: "#f5b93b", // primary amber
           600: "#e0a017",

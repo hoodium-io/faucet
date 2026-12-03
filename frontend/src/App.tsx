@@ -117,14 +117,37 @@ export default function App() {
       </main>
 
       <footer className="border-t border-ink-800 py-6">
-        <div className="mx-auto flex max-w-5xl flex-col items-center gap-2 px-4 text-center text-xs text-slate-600 sm:flex-row sm:justify-between sm:px-6 sm:text-left">
-          <span>Hoodium Devnet tokens have no financial value and are for development only.</span>
-          <a
-            href="#/admin"
-            className="rounded border border-ink-700 px-2.5 py-1 text-[11px] text-slate-400 transition-colors hover:border-accent-500/50 hover:text-accent-300"
-          >
-            Admin console
-          </a>
+        <div className="mx-auto flex max-w-5xl flex-col items-start gap-3 px-4 text-xs text-slate-600 sm:flex-row sm:items-start sm:justify-between sm:px-6">
+          <p className="text-slate-500">
+            &copy; {new Date().getFullYear()}{" "}
+            <a
+              href="https://hoodium.io"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-slate-400 transition-colors hover:text-accent-300"
+            >
+              Hoodium Network
+            </a>
+          </p>
+
+          <div className="space-y-1 sm:text-right">
+            <p className="text-slate-500">
+              Hoodium Devnet tokens have no financial value and are for development only.
+            </p>
+
+            <p>
+              Developed by{" "}
+              <a
+                href="https://evorz.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-slate-400 transition-colors hover:text-accent-300"
+              >
+                Evorz Labs
+              </a>{" "}
+              &amp; the Hoodium Team
+            </p>
+          </div>
         </div>
       </footer>
     </div>
