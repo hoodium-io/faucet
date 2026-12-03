@@ -4,6 +4,7 @@ import { describeCooldown, formatAmount, formatCountdown, isEvmAddress } from "@
 import type { ClaimRecord, TokenInfo } from "@/lib/types";
 import { TokenSelect } from "./TokenSelect";
 import { CaptchaWidget } from "./CaptchaWidget";
+import { AddTokenButton } from "./AddTokenButton";
 
 /** CAPTCHA configuration as delivered by the API. */
 export interface CaptchaConfig {
@@ -183,14 +184,19 @@ export function ClaimCard({ tokens, selected, onSelect, captcha, explorerUrl }: 
   return (
     <div className="faucet-card p-6 sm:p-8">
       <header className="mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-          Get Test Tokens
-        </h1>
-        <p className="mt-2 text-sm text-slate-400">
-          {selected
-            ? `Every ${describeCooldown(selected.cooldownSeconds)}, ${selected.symbol} can be claimed once per address.`
-            : "Every 24 hours, Devnet test tokens can be claimed once per address."}
-        </p>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+              Get Test Tokens
+            </h1>
+            <p className="mt-2 text-sm text-slate-400">
+              {selected
+                ? `Every ${describeCooldown(selected.cooldownSeconds)}, ${selected.symbol} can be claimed once per address.`
+                : "Every 24 hours, Devnet test tokens can be claimed once per address."}
+            </p>
+          </div>
+          {selected && <AddTokenButton token={selected} />}
+        </div>
       </header>
 
       <form onSubmit={handleSubmit} className="space-y-4">

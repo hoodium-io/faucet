@@ -135,3 +135,43 @@ export function watchWallet(onChange: () => void): () => void {
     eth.removeListener?.("chainChanged", onChange);
   };
 }
+
+/** Parameters for `wallet_watchAsset`. */
+export interface WatchAssetParams {
+  address: string;
+  symbol: string;
+  decimals: number;
+  /** Token image URL. Optional; wallets happily register a token without one. */
+  image?: string;
+}
+
+/**
+ * Asks the wallet to display a token in its asset list (`ERC-20` `wallet_watchAsset`).
+ *
+ * This only adds a UI entry — it does not move, approve or claim anything. Wallets
+ * always show a confirmation prompt, so a site cannot register tokens silently.
+ *
+ * Returns `true` when the wallet reports success. Wallets commonly resolve `false`
+ * instead of throwing when the user declines, so callers should treat both as
+ * "not added" rather than a hard error.
+ */
+export async function watchAsset(params: WatchAssetParams): Promise<boolean> {
+  if (!window.ethereum) {
+    throw new Error("No browser wallet detected. Install MetaMask, Rabby or Frame.");
+  }
+
+  const result = await window.ethereum.request({
+    method: "wallet_watchAsset",
+    params: {
+      type: "ERC20",
+      options: {
+        address: params.address,
+        symbol: params.symbol,
+        decimals: params.decimals,
+        ...(params.image ? { image: params.image } : {}),
+      },
+    },
+  });
+
+  return Boolean(result);
+}
