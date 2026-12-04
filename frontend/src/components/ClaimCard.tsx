@@ -51,6 +51,7 @@ export function ClaimCard({ tokens, selected, onSelect, captcha, explorerUrl }: 
   // leave the widget showing "solved" while the app holds no token — and the
   // button would stay disabled.
   const [captchaEpoch, setCaptchaEpoch] = useState(0);
+  const [captchaUnavailable, setCaptchaUnavailable] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
 
@@ -160,12 +161,33 @@ export function ClaimCard({ tokens, selected, onSelect, captcha, explorerUrl }: 
           if (error.code === "COOLDOWN_ACTIVE" && (error.retryAfterSeconds ?? 0) > 0) {
             setCooldownEndsAt(Date.now() + (error.retryAfterSeconds ?? 0) * 1000);
           }
+
+          // Validation and the global flood limiter reject the request before it
+          // reaches the CAPTCHA check, so the token is still unspent there. Any
+          // other failure means siteverify already redeemed it: the widget would
+          // keep showing "solved" while the app holds a dead token, and every
+          // retry would come back CAPTCHA_FAILED.
+          if (
+            captcha.enabled &&
+            error.code !== "VALIDATION_FAILED" &&
+            error.code !== "RATE_LIMITED"
+          ) {
+            setCaptchaToken("");
+            setCaptchaEpoch((n) => n + 1);
+          }
         } else {
           setState({
             kind: "error",
             message: "Network error. Please check your connection and try again.",
             code: "NETWORK_ERROR",
           });
+
+          // The request may have reached the server before the connection dropped,
+          // which would have spent the token. Start over rather than risk a lockout.
+          if (captcha.enabled) {
+            setCaptchaToken("");
+            setCaptchaEpoch((n) => n + 1);
+          }
         }
       }
     },
@@ -249,11 +271,19 @@ export function ClaimCard({ tokens, selected, onSelect, captcha, explorerUrl }: 
               provider={captcha.provider}
               siteKey={captcha.siteKey}
               onToken={setCaptchaToken}
+              onUnavailable={() => setCaptchaUnavailable(true)}
             />
-            {!captchaSatisfied && (
-              <p className="mt-1.5 text-xs text-slate-500">
-                Complete the check above to enable the claim.
+            {captchaUnavailable ? (
+              <p className="mt-1.5 text-xs text-red-400">
+                Verification could not load. Disable any script blocker for this page and
+                reload.
               </p>
+            ) : (
+              !captchaSatisfied && (
+                <p className="mt-1.5 text-xs text-slate-500">
+                  Complete the check above to enable the claim.
+                </p>
+              )
             )}
           </div>
         ) : captcha.enabled ? (

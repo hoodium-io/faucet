@@ -30,6 +30,8 @@ interface CaptchaWidgetProps {
   siteKey: string;
   /** Called with the token when solved, and with "" when it expires/errors. */
   onToken: (token: string) => void;
+  /** Called when the provider script cannot be loaded, so the parent can explain. */
+  onUnavailable?: () => void;
 }
 
 const SCRIPT_SRC: Record<string, string> = {
@@ -47,15 +49,20 @@ const SCRIPT_SRC: Record<string, string> = {
  * Loads the provider script once (explicit render mode, so no auto-scanning of
  * the DOM), renders into a ref'd element, and re-renders if the provider changes.
  */
-export function CaptchaWidget({ provider, siteKey, onToken }: CaptchaWidgetProps) {
+export function CaptchaWidget({ provider, siteKey, onToken, onUnavailable }: CaptchaWidgetProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | number | null>(null);
   const onTokenRef = useRef(onToken);
+  const onUnavailableRef = useRef(onUnavailable);
 
-  // Keep the latest callback without forcing the widget to re-render.
+  // Keep the latest callbacks without forcing the widget to re-render.
   useEffect(() => {
     onTokenRef.current = onToken;
   }, [onToken]);
+
+  useEffect(() => {
+    onUnavailableRef.current = onUnavailable;
+  }, [onUnavailable]);
 
   useEffect(() => {
     let cancelled = false;
@@ -95,6 +102,7 @@ export function CaptchaWidget({ provider, siteKey, onToken }: CaptchaWidgetProps
         render();
       } else {
         existing.addEventListener("load", render, { once: true });
+        existing.addEventListener("error", () => onUnavailableRef.current?.(), { once: true });
       }
     } else {
       const script = document.createElement("script");
@@ -102,6 +110,9 @@ export function CaptchaWidget({ provider, siteKey, onToken }: CaptchaWidgetProps
       script.async = true;
       script.defer = true;
       script.addEventListener("load", render, { once: true });
+      // A blocked or offline script leaves the container empty and the claim
+      // button disabled with no explanation, so surface it to the parent.
+      script.addEventListener("error", () => onUnavailableRef.current?.(), { once: true });
       document.head.appendChild(script);
     }
 

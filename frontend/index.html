@@ -7,6 +7,9 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/favicon.svg" />
     <meta name="theme-color" content="#0b0e13" />
+    <!-- Connect to the Turnstile origin while the app bundle boots. The widget
+         script itself is injected on demand by CaptchaWidget. -->
+    <link rel="preconnect" href="https://challenges.cloudflare.com" />
     <meta
       name="description"
       content="Get free Hoodium Network Devnet test tokens (RUNE and ERC-20 assets) for development and testing."

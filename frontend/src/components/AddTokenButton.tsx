@@ -111,7 +111,7 @@ export function AddTokenButton({ token }: AddTokenButtonProps) {
         ) : (
           <MetaMaskIcon />
         )}
-        {state.kind === "added" ? `${token.symbol} added` : `Add to ${token.symbol}`}
+        {state.kind === "added" ? `${token.symbol} added` : `Add ${token.symbol}`}
       </button>
 
       {state.kind === "error" && (
