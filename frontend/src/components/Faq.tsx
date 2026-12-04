@@ -42,11 +42,11 @@ export function Faq() {
 
   return (
     <section aria-labelledby="faq-heading" className="mt-12">
-      <h2 id="faq-heading" className="mb-4 text-lg font-semibold text-slate-100">
+      <h2 id="faq-heading" className="mb-4 text-lg font-semibold text-warm-100">
         Frequently asked questions
       </h2>
 
-      <div className="divide-y divide-ink-700 overflow-hidden rounded-2xl border border-ink-700 bg-ink-900">
+      <div className="divide-y divide-line-700 overflow-hidden rounded-2xl border border-line-700 bg-ink-900">
         {FAQ_ITEMS.map((item, index) => {
           const isOpen = openIndex === index;
           const number = (index + 1).toString().padStart(2, "0");
@@ -59,10 +59,10 @@ export function Faq() {
                 aria-expanded={isOpen}
                 className="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-ink-850"
               >
-                <span className="mono shrink-0 text-xs text-slate-600">{number}</span>
-                <span className="flex-1 text-sm font-medium text-slate-100">{item.question}</span>
+                <span className="mono shrink-0 text-xs text-warm-500">{number}</span>
+                <span className="flex-1 text-sm font-medium text-warm-100">{item.question}</span>
                 <svg
-                  className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${
+                  className={`h-4 w-4 shrink-0 text-warm-500 transition-transform ${
                     isOpen ? "rotate-45" : ""
                   }`}
                   viewBox="0 0 20 20"
@@ -75,7 +75,7 @@ export function Faq() {
 
               {isOpen && (
                 <div className="animate-fade-in px-5 pb-5 pl-[3.25rem]">
-                  <p className="text-sm leading-relaxed text-slate-400">{item.answer}</p>
+                  <p className="text-sm leading-relaxed text-warm-400">{item.answer}</p>
                 </div>
               )}
             </div>

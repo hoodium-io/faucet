@@ -89,8 +89,8 @@ export default function App() {
           {loadError ? (
             <div className="faucet-card p-6 sm:p-8" role="alert">
               <h1 className="text-lg font-semibold text-red-300">Faucet unavailable</h1>
-              <p className="mt-2 text-sm text-slate-400">{loadError}</p>
-              <p className="mt-4 text-xs text-slate-500">
+              <p className="mt-2 text-sm text-warm-400">{loadError}</p>
+              <p className="mt-4 text-xs text-warm-500">
                 The API may be starting up or unreachable. Check{" "}
                 <span className="mono">/api/faucet/health</span> on the backend.
               </p>
@@ -116,22 +116,22 @@ export default function App() {
         </div>
       </main>
 
-      <footer className="border-t border-ink-800 py-6">
-        <div className="mx-auto flex max-w-5xl flex-col items-start gap-3 px-4 text-xs text-slate-600 sm:flex-row sm:items-start sm:justify-between sm:px-6">
-          <p className="text-slate-500">
+      <footer className="border-t border-line-700 py-6">
+        <div className="mx-auto flex max-w-5xl flex-col items-start gap-3 px-4 text-xs text-warm-500 sm:flex-row sm:items-start sm:justify-between sm:px-6">
+          <p className="text-warm-500">
             &copy; {new Date().getFullYear()}{" "}
             <a
               href="https://hoodium.io"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-slate-400 transition-colors hover:text-accent-300"
+              className="text-warm-400 transition-colors hover:text-accent-300"
             >
               Hoodium Network
             </a>
           </p>
 
           <div className="space-y-1 sm:text-right">
-            <p className="text-slate-500">
+            <p className="text-warm-500">
               Hoodium Devnet tokens have no financial value and are for development only.
             </p>
 
@@ -141,7 +141,7 @@ export default function App() {
                 href="https://evorz.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-slate-400 transition-colors hover:text-accent-300"
+                className="text-warm-400 transition-colors hover:text-accent-300"
               >
                 Evorz Labs
               </a>{" "}

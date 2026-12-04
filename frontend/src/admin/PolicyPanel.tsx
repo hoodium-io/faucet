@@ -32,8 +32,8 @@ function cooldownSeconds(hours: string): bigint {
 function Counter({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-[11px] text-slate-500">{label}</dt>
-      <dd className="mono text-xs text-slate-200">{value}</dd>
+      <dt className="text-[11px] text-warm-500">{label}</dt>
+      <dd className="mono text-xs text-warm-200">{value}</dd>
     </div>
   );
 }
@@ -59,7 +59,7 @@ export function PolicyPanel({ admin }: { admin: AdminState }) {
       description="Drip, ceiling, cooldown and daily cap are enforced on-chain. Changes require DEFAULT_ADMIN_ROLE."
     >
       {tokens.length === 0 ? (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-warm-500">
           No tokens configured yet. Seed the vault or add one below.
         </p>
       ) : (
@@ -90,11 +90,11 @@ function TokenPolicyRow({ row, admin }: { row: TokenRow; admin: AdminState }) {
   };
 
   return (
-    <div className="rounded-xl border border-ink-700 bg-ink-850 p-4">
+    <div className="rounded-xl border border-line-700 bg-ink-850 p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-sm font-semibold text-slate-100">{meta.symbol}</span>
+            <span className="text-sm font-semibold text-warm-100">{meta.symbol}</span>
             {meta.isNative && (
               <span className="rounded bg-accent-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent-400">
                 Gas
@@ -104,20 +104,20 @@ function TokenPolicyRow({ row, admin }: { row: TokenRow; admin: AdminState }) {
               className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
                 status.config.enabled
                   ? "bg-emerald-500/15 text-emerald-300"
-                  : "bg-ink-700 text-slate-400"
+                  : "bg-ink-700 text-warm-400"
               }`}
             >
               {status.config.enabled ? "Enabled" : "Disabled"}
             </span>
           </div>
-          <p className="mono mt-0.5 text-[11px] text-slate-500">{meta.address}</p>
+          <p className="mono mt-0.5 text-[11px] text-warm-500">{meta.address}</p>
         </div>
 
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => setEditing((v) => !v)}
-            className="rounded-lg border border-ink-600 px-3 py-1.5 text-xs text-slate-300 hover:border-accent-500/50 hover:text-accent-300"
+            className="rounded-lg border border-line-600 px-3 py-1.5 text-xs text-warm-300 hover:border-accent-500/50 hover:text-accent-300"
           >
             {editing ? "Close" : "Edit policy"}
           </button>
@@ -125,7 +125,7 @@ function TokenPolicyRow({ row, admin }: { row: TokenRow; admin: AdminState }) {
             type="button"
             onClick={() => void toggleEnabled()}
             disabled={!canWrite}
-            className="rounded-lg border border-ink-600 px-3 py-1.5 text-xs text-slate-300 hover:border-accent-500/50 hover:text-accent-300 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg border border-line-600 px-3 py-1.5 text-xs text-warm-300 hover:border-accent-500/50 hover:text-accent-300 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {status.config.enabled ? "Disable" : "Enable"}
           </button>
@@ -214,7 +214,7 @@ function PolicyEditor({ row, admin }: { row: TokenRow; admin: AdminState }) {
   };
 
   return (
-    <div className="mt-4 space-y-3 border-t border-ink-700 pt-4">
+    <div className="mt-4 space-y-3 border-t border-line-700 pt-4">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="Drip per claim">
           <input
@@ -253,12 +253,12 @@ function PolicyEditor({ row, admin }: { row: TokenRow; admin: AdminState }) {
         </Field>
       </div>
 
-      <label className="flex items-center gap-2 text-xs text-slate-300">
+      <label className="flex items-center gap-2 text-xs text-warm-300">
         <input
           type="checkbox"
           checked={enabled}
           onChange={(e) => setEnabled(e.target.checked)}
-          className="h-4 w-4 rounded border-ink-600 bg-ink-800 accent-accent-500"
+          className="h-4 w-4 rounded border-line-600 bg-ink-800 accent-accent-500"
         />
         Enabled
       </label>
@@ -336,11 +336,11 @@ function AddTokenForm({ admin }: { admin: AdminState }) {
   };
 
   return (
-    <div className="mt-6 space-y-3 border-t border-ink-700 pt-5">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+    <div className="mt-6 space-y-3 border-t border-line-700 pt-5">
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-warm-400">
         Add a token
       </h3>
-      <p className="text-[11px] text-slate-500">
+      <p className="text-[11px] text-warm-500">
         Registers a token and its policy. It becomes dispensable immediately, so deposit inventory
         first if you do not want early claims to fail.
       </p>

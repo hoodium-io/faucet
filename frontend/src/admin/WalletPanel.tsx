@@ -18,7 +18,7 @@ export function WalletPanel({ admin }: { admin: AdminState }) {
       description="Admin actions are signed by your browser wallet. Keys never reach this app."
       action={
         address ? (
-          <span className="mono rounded-lg border border-ink-700 bg-ink-850 px-2.5 py-1 text-xs text-slate-300">
+          <span className="mono rounded-lg border border-line-700 bg-ink-850 px-2.5 py-1 text-xs text-warm-300">
             {shortenAddress(address)}
           </span>
         ) : null
@@ -31,7 +31,7 @@ export function WalletPanel({ admin }: { admin: AdminState }) {
         </p>
       ) : !address ? (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-warm-400">
             Connect a wallet that holds the vault's admin, treasurer or pauser role.
           </p>
           <button
@@ -73,12 +73,12 @@ export function WalletPanel({ admin }: { admin: AdminState }) {
                 <RoleBadge name="DISPENSER_ROLE" held={roles.DISPENSER} />
               </div>
             ) : (
-              <p className="text-xs text-slate-500">Reading roles…</p>
+              <p className="text-xs text-warm-500">Reading roles…</p>
             )}
           </div>
 
           {roles && !roles.ADMIN && !roles.TREASURER && !roles.PAUSER && (
-            <p className="rounded-xl border border-ink-700 bg-ink-850 px-4 py-3 text-xs text-slate-400">
+            <p className="rounded-xl border border-line-700 bg-ink-850 px-4 py-3 text-xs text-warm-400">
               This address holds no management role. Vault state is visible, but every write
               action will revert. Connect the admin, treasurer or pauser account.
             </p>

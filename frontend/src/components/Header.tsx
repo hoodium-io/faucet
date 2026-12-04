@@ -17,7 +17,7 @@ interface HeaderProps {
  */
 export function Header({ network, vaultAddress }: HeaderProps) {
   return (
-    <header className="border-b border-ink-800">
+    <header className="border-b border-line-800">
       <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div className="flex items-center gap-3">
           <div
@@ -31,7 +31,7 @@ export function Header({ network, vaultAddress }: HeaderProps) {
             <span className="text-sm font-semibold leading-tight text-white">
               Hoodium Faucet
             </span>
-            <span className="text-[11px] leading-tight text-slate-500">
+            <span className="text-[11px] leading-tight text-warm-500">
               {network ? network.name : "Connecting…"}
             </span>
           </div>
@@ -47,19 +47,19 @@ export function Header({ network, vaultAddress }: HeaderProps) {
           {network && (
             <>
               <div className="flex items-center gap-1.5">
-                <dt className="text-slate-500">Chain ID</dt>
-                <dd className="mono text-slate-300">{network.chainId}</dd>
+                <dt className="text-warm-500">Chain ID</dt>
+                <dd className="mono text-warm-300">{network.chainId}</dd>
               </div>
               <div className="flex items-center gap-1.5">
-                <dt className="text-slate-500">Currency</dt>
-                <dd className="mono text-slate-300">{network.nativeCurrency.symbol}</dd>
+                <dt className="text-warm-500">Currency</dt>
+                <dd className="mono text-warm-300">{network.nativeCurrency.symbol}</dd>
               </div>
             </>
           )}
           {vaultAddress && (
             <div className="flex items-center gap-1.5">
-              <dt className="text-slate-500">Vault</dt>
-              <dd className="mono text-slate-300">
+              <dt className="text-warm-500">Vault</dt>
+              <dd className="mono text-warm-300">
                 {vaultAddress.slice(0, 6)}…{vaultAddress.slice(-4)}
               </dd>
             </div>

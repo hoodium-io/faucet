@@ -10,7 +10,7 @@
   }
 
   body {
-    @apply bg-ink-950 text-slate-100 font-sans;
+    @apply bg-ink-950 text-warm-100 font-sans;
   }
 
   /* Keyboard focus must stay obvious: this UI is operated by keyboard and wallet
@@ -28,14 +28,14 @@
 @layer components {
   /* The single card that holds the whole claim flow. */
   .faucet-card {
-    @apply rounded-2xl border border-ink-700 bg-ink-900 shadow-card;
+    @apply rounded-2xl border border-line-700 bg-ink-900 shadow-card;
   }
 
   /* Shared input styling for the address box. */
   .faucet-input {
-    @apply w-full rounded-xl border border-ink-700 bg-ink-800 px-4 py-3.5
-           text-sm text-slate-100 placeholder:text-slate-500
-           transition-colors hover:border-ink-600
+    @apply w-full rounded-xl border border-line-700 bg-ink-800 px-4 py-3.5
+           text-sm text-warm-100 placeholder:text-warm-600
+           transition-colors hover:border-line-600
            focus:border-accent-500 focus:outline-none;
   }
 
@@ -44,11 +44,11 @@
     @apply flex w-full items-center justify-center gap-2 rounded-xl
            bg-accent-500 px-5 py-3.5 text-sm font-semibold text-ink-950
            transition-colors hover:bg-accent-400
-           disabled:cursor-not-allowed disabled:bg-ink-700 disabled:text-slate-500;
+           disabled:cursor-not-allowed disabled:bg-ink-700 disabled:text-warm-600;
   }
 
   /* Small caps label used above fields and in the FAQ index. */
   .faucet-label {
-    @apply text-xs font-semibold uppercase tracking-wider text-slate-400;
+    @apply text-xs font-semibold uppercase tracking-wider text-warm-500;
   }
 }

@@ -13,11 +13,11 @@ export function Panel({
   action?: ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-ink-700 bg-ink-900">
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-ink-700 px-5 py-4">
+    <section className="rounded-2xl border border-line-700 bg-ink-900">
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line-700 px-5 py-4">
         <div>
-          <h2 className="text-sm font-semibold text-slate-100">{title}</h2>
-          {description && <p className="mt-1 text-xs text-slate-500">{description}</p>}
+          <h2 className="text-sm font-semibold text-warm-100">{title}</h2>
+          {description && <p className="mt-1 text-xs text-warm-500">{description}</p>}
         </div>
         {action}
       </header>
@@ -40,7 +40,7 @@ export function Field({
     <label className="block">
       <span className="faucet-label mb-1.5 block">{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-[11px] text-slate-500">{hint}</span>}
+      {hint && <span className="mt-1 block text-[11px] text-warm-500">{hint}</span>}
     </label>
   );
 }
@@ -49,8 +49,8 @@ export function Field({
 export function Stat({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3 py-1.5">
-      <span className="text-xs text-slate-500">{label}</span>
-      <span className="mono text-right text-xs text-slate-200">{value}</span>
+      <span className="text-xs text-warm-500">{label}</span>
+      <span className="mono text-right text-xs text-warm-200">{value}</span>
     </div>
   );
 }
@@ -62,12 +62,12 @@ export function RoleBadge({ name, held }: { name: string; held: boolean }) {
       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
         held
           ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-          : "border-ink-700 bg-ink-850 text-slate-500"
+          : "border-line-700 bg-ink-850 text-warm-500"
       }`}
       title={held ? `${name}: granted` : `${name}: not granted`}
     >
       <span
-        className={`h-1.5 w-1.5 rounded-full ${held ? "bg-emerald-400" : "bg-slate-600"}`}
+        className={`h-1.5 w-1.5 rounded-full ${held ? "bg-emerald-400" : "bg-warm-600"}`}
         aria-hidden="true"
       />
       {name.replace("_ROLE", "")}

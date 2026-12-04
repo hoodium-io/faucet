@@ -67,7 +67,7 @@ export function AddTokenButton({ token }: AddTokenButtonProps) {
         href="https://metamask.io/download/"
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-ink-700 bg-ink-850 px-3 py-2 text-xs font-medium text-slate-400 transition-colors hover:border-amber-500/40 hover:text-amber-400"
+        className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-line-700 bg-ink-850 px-3 py-2 text-xs font-medium text-warm-400 transition-colors hover:border-amber-500/40 hover:text-amber-400"
       >
         <MetaMaskIcon />
         Install MetaMask
@@ -101,11 +101,11 @@ export function AddTokenButton({ token }: AddTokenButtonProps) {
         type="button"
         onClick={handleClick}
         disabled={disabled}
-        className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-ink-700 bg-ink-850 px-3 py-2 text-xs font-medium text-slate-300 transition-colors hover:border-amber-500/40 hover:text-amber-400 disabled:cursor-not-allowed disabled:opacity-60"
+        className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-line-700 bg-ink-850 px-3 py-2 text-xs font-medium text-warm-300 transition-colors hover:border-amber-500/40 hover:text-amber-400 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {state.kind === "pending" ? (
           <span
-            className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-slate-500 border-t-transparent"
+            className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-warm-500 border-t-transparent"
             aria-hidden="true"
           />
         ) : (

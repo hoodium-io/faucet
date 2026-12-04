@@ -52,7 +52,7 @@ export function ControlsPanel({ admin }: { admin: AdminState }) {
       <div className="grid gap-6 lg:grid-cols-2">
         {/* ---------------- Pause ---------------- */}
         <div className="space-y-3">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-warm-400">
             Dispensing state
           </h3>
 
@@ -66,7 +66,7 @@ export function ControlsPanel({ admin }: { admin: AdminState }) {
             <p className={`text-sm font-semibold ${paused ? "text-red-300" : "text-emerald-300"}`}>
               {paused ? "Paused — claims are rejected" : "Active — claims are being served"}
             </p>
-            <p className="mt-1 text-[11px] text-slate-400">
+            <p className="mt-1 text-[11px] text-warm-400">
               Pausing blocks <span className="mono">dispense()</span> but still allows inventory
               deposits, so you can top up during an incident.
             </p>
@@ -92,10 +92,10 @@ export function ControlsPanel({ admin }: { admin: AdminState }) {
 
         {/* ---------------- Cross-token cooldown ---------------- */}
         <div className="space-y-3">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-warm-400">
             Cross-token cooldown
           </h3>
-          <p className="text-[11px] text-slate-500">
+          <p className="text-[11px] text-warm-500">
             Stops one address claiming every token in a single block. Applies on top of each
             token's own cooldown. <span className="mono">0</span> disables it.
           </p>
@@ -118,8 +118,8 @@ export function ControlsPanel({ admin }: { admin: AdminState }) {
             >
               Save cooldown
             </button>
-            <span className="text-[11px] text-slate-500">
-              Current: <span className="mono text-slate-300">{admin.addressCooldown}s</span>
+            <span className="text-[11px] text-warm-500">
+              Current: <span className="mono text-warm-300">{admin.addressCooldown}s</span>
             </span>
           </div>
         </div>
@@ -288,7 +288,7 @@ export function RescuePanel({ admin }: { admin: AdminState }) {
         type="button"
         onClick={() => void rescue()}
         disabled={!canWrite || !isAddress(token) || !isAddress(to) || amount.trim() === ""}
-        className="mt-3 rounded-xl border border-ink-600 px-4 py-2.5 text-xs font-semibold text-slate-300 hover:border-accent-500/50 hover:text-accent-300 disabled:cursor-not-allowed disabled:opacity-50"
+        className="mt-3 rounded-xl border border-line-600 px-4 py-2.5 text-xs font-semibold text-warm-300 hover:border-accent-500/50 hover:text-accent-300 disabled:cursor-not-allowed disabled:opacity-50"
       >
         Rescue
       </button>
@@ -414,19 +414,19 @@ export function FundWalletPanel({ admin }: { admin: AdminState }) {
       )}
 
       <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs">
-        <span className="text-slate-500">Dispenser balance</span>
+        <span className="text-warm-500">Dispenser balance</span>
         {reading ? (
-          <span className="text-slate-400">reading…</span>
+          <span className="text-warm-400">reading…</span>
         ) : balance && balance.address === to ? (
-          <span className="mono text-slate-200">{formatEther(balance.wei)} RUNE</span>
+          <span className="mono text-warm-200">{formatEther(balance.wei)} RUNE</span>
         ) : (
-          <span className="text-slate-500">—</span>
+          <span className="text-warm-500">—</span>
         )}
         <button
           type="button"
           onClick={() => void refreshBalance()}
           disabled={reading || !isAddress(to)}
-          className="text-slate-400 underline decoration-dotted underline-offset-2 hover:text-slate-200 disabled:opacity-40"
+          className="text-warm-400 underline decoration-dotted underline-offset-2 hover:text-warm-200 disabled:opacity-40"
         >
           refresh
         </button>

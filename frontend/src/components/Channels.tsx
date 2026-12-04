@@ -39,10 +39,10 @@ const CHANNELS: Channel[] = [
 export function Channels() {
   return (
     <section aria-labelledby="channels-heading" className="mt-12">
-      <h2 id="channels-heading" className="mb-1 text-lg font-semibold text-slate-100">
+      <h2 id="channels-heading" className="mb-1 text-lg font-semibold text-warm-100">
         Get test tokens from other channels
       </h2>
-      <p className="mb-4 text-sm text-slate-500">
+      <p className="mb-4 text-sm text-warm-400">
         Each address is limited to one claim per token per day, so these are useful when you need
         more.
       </p>
@@ -52,22 +52,27 @@ export function Channels() {
           const body = (
             <>
               <span className="flex items-center justify-between gap-2">
-                <span className="text-sm font-medium text-slate-100">{channel.name}</span>
+                <span className="text-sm font-medium text-warm-100">{channel.name}</span>
                 {!channel.available && (
-                  <span className="shrink-0 rounded bg-ink-700 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                  <span className="shrink-0 rounded bg-ink-700 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-warm-400">
                     Soon
                   </span>
                 )}
               </span>
-              <span className="mt-1 block text-xs leading-relaxed text-slate-500">
+              <span className="mt-1 block text-xs leading-relaxed text-warm-400">
                 {channel.description}
               </span>
             </>
           );
 
           const base =
-            "block rounded-xl border border-ink-700 bg-ink-900 p-4 transition-colors";
+            "block rounded-xl border border-line-700 bg-ink-900 p-4 transition-colors";
 
+          // The unavailable state is expressed on the text and the badge, not with
+          // `opacity-70` on the container: opacity multiplies every child, so it
+          // pushed the description to 2.56:1 and the border to 1.19:1 — below the
+          // point where either reads. Keeping the container opaque lets the border
+          // stay consistent with the other cards.
           return channel.available && channel.href ? (
             <a
               key={channel.name}
@@ -79,7 +84,7 @@ export function Channels() {
               {body}
             </a>
           ) : (
-            <div key={channel.name} className={`${base} opacity-70`} aria-disabled="true">
+            <div key={channel.name} className={base} aria-disabled="true">
               {body}
             </div>
           );

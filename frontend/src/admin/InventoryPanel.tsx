@@ -74,7 +74,7 @@ export function InventoryPanel({ admin }: { admin: AdminState }) {
       <div className="grid gap-6 lg:grid-cols-2">
         {/* ---------------- Native RUNE ---------------- */}
         <div className="space-y-3">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-warm-400">
             Deposit RUNE
           </h3>
 
@@ -100,7 +100,7 @@ export function InventoryPanel({ admin }: { admin: AdminState }) {
             Deposit RUNE
           </button>
 
-          <p className="text-[11px] text-slate-500">
+          <p className="text-[11px] text-warm-500">
             Do not send RUNE with a plain transfer from a non-treasurer account —{" "}
             <span className="mono">receive()</span> rejects it.
           </p>
@@ -112,7 +112,7 @@ export function InventoryPanel({ admin }: { admin: AdminState }) {
         </div>
         {/* ---------------- Withdraw ---------------- */}
         <div className="space-y-3 lg:col-span-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-warm-400">
             Withdraw inventory
           </h3>
 
@@ -164,7 +164,7 @@ export function InventoryPanel({ admin }: { admin: AdminState }) {
             Withdraw
           </button>
 
-          <p className="text-[11px] text-slate-500">
+          <p className="text-[11px] text-warm-500">
             To withdraw RUNE, select the native token entry. Its address is the sentinel{" "}
             <span className="mono">{NATIVE_TOKEN}</span>.
           </p>

@@ -211,7 +211,7 @@ export function ClaimCard({ tokens, selected, onSelect, captcha, explorerUrl }: 
             <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
               Get Test Tokens
             </h1>
-            <p className="mt-2 text-sm text-slate-400">
+            <p className="mt-2 text-sm text-warm-400">
               {selected
                 ? `Every ${describeCooldown(selected.cooldownSeconds)}, ${selected.symbol} can be claimed once per address.`
                 : "Every 24 hours, Devnet test tokens can be claimed once per address."}
@@ -280,7 +280,7 @@ export function ClaimCard({ tokens, selected, onSelect, captcha, explorerUrl }: 
               </p>
             ) : (
               !captchaSatisfied && (
-                <p className="mt-1.5 text-xs text-slate-500">
+                <p className="mt-1.5 text-xs text-warm-500">
                   Complete the check above to enable the claim.
                 </p>
               )
@@ -347,7 +347,7 @@ function ClaimFeedback({
           {formatAmount(state.claim.amount)} sent to{" "}
           <span className="mono">{state.claim.recipient}</span>
         </p>
-        <p className="mt-2 text-xs text-slate-400">
+        <p className="mt-2 text-xs text-warm-400">
           Transaction:{" "}
           {explorerUrl ? (
             <a
@@ -359,17 +359,17 @@ function ClaimFeedback({
               {state.claim.txHash}
             </a>
           ) : (
-            <span className="mono break-all text-slate-300">{state.claim.txHash}</span>
+            <span className="mono break-all text-warm-300">{state.claim.txHash}</span>
           )}
         </p>
         {state.claim.blockNumber !== null && (
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-warm-500">
             {explorerUrl ? (
               <a
                 href={`${explorerUrl}/blocks/${state.claim.blockNumber}`}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="underline decoration-slate-600 hover:text-slate-300"
+                className="underline decoration-line-600 hover:text-warm-300"
               >
                 Included in block {state.claim.blockNumber}
               </a>

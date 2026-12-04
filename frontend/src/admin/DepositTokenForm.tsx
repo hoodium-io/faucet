@@ -110,7 +110,7 @@ export function DepositTokenForm({ admin }: { admin: AdminState }) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-warm-400">
           Deposit ERC-20
         </h3>
         <button
@@ -121,7 +121,7 @@ export function DepositTokenForm({ admin }: { admin: AdminState }) {
             setBalance(null);
             setMetaError(null);
           }}
-          className="text-[11px] text-slate-500 underline hover:text-accent-300"
+          className="text-[11px] text-warm-500 underline hover:text-accent-300"
         >
           {manual ? "Pick from list" : "Enter an address instead"}
         </button>
@@ -166,7 +166,7 @@ export function DepositTokenForm({ admin }: { admin: AdminState }) {
         </Field>
       )}
 
-      {metaLoading && <p className="text-[11px] text-slate-500">Reading token…</p>}
+      {metaLoading && <p className="text-[11px] text-warm-500">Reading token…</p>}
 
       {metaError && (
         <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
@@ -175,8 +175,8 @@ export function DepositTokenForm({ admin }: { admin: AdminState }) {
       )}
 
       {effective && (
-        <p className="rounded-lg border border-ink-700 bg-ink-850 px-3 py-2 text-xs text-slate-400">
-          <span className="font-semibold text-slate-200">{effective.symbol}</span> ·{" "}
+        <p className="rounded-lg border border-line-700 bg-ink-850 px-3 py-2 text-xs text-warm-400">
+          <span className="font-semibold text-warm-200">{effective.symbol}</span> ·{" "}
           {effective.name} · <span className="mono">{effective.decimals}</span> decimals
           {balance !== null && (
             <>
@@ -208,7 +208,7 @@ export function DepositTokenForm({ admin }: { admin: AdminState }) {
         Approve &amp; deposit
       </button>
 
-      <p className="text-[11px] text-slate-500">
+      <p className="text-[11px] text-warm-500">
         Two signatures on the first deposit (approve, then deposit); one afterwards if the
         allowance still covers the amount.
       </p>
