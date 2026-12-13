@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
 interface FaqItem {
   question: string;
   answer: string;
+  copyables?: Record<string, string>;
 }
 
 /**
@@ -17,7 +18,11 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: "How do I add Hoodium Devnet to my wallet?",
     answer:
-      "Add a custom EVM network with the RPC URL: rpc.hoodium.dev and chain ID 6592. The faucet sends tokens directly to the address you enter, so the wallet does not need to be connected.",
+      "Add a custom EVM network with the RPC URL: {{rpc}} and chain ID {{chainId}}. The faucet sends tokens directly to the address you enter, so the wallet does not need to be connected.",
+    copyables: {
+      rpc: "https://rpc.hoodium.dev",
+      chainId: "6592",
+    },
   },
   {
     question: "What standard are these tokens issued in?",
@@ -35,6 +40,81 @@ const FAQ_ITEMS: FaqItem[] = [
       "No. These tokens exist only for development and testing on Hoodium Devnet. They carry no financial value, are not redeemable, and the devnet is reset periodically. Never use test tokens in production or send real assets to devnet addresses.",
   },
 ];
+
+/** Inline monospace pill that copies its value on click. */
+function CopyBadge({ value }: { value: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(value);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleCopy}
+      title={`Copy ${value}`}
+      className="mono mx-0.5 inline-flex items-center gap-1.5 rounded-md border border-line-700 bg-ink-850 px-2 py-0.5 text-xs font-medium text-warm-100 transition-colors hover:border-warm-500 hover:bg-ink-900"
+    >
+      <span>{value}</span>
+      {copied ? (
+        <svg
+          className="h-3.5 w-3.5 text-emerald-400"
+          viewBox="0 0 20 20"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path
+            fillRule="evenodd"
+            d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z"
+            clipRule="evenodd"
+          />
+        </svg>
+      ) : (
+        <svg
+          className="h-3.5 w-3.5 text-warm-500"
+          viewBox="0 0 20 20"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M7 3.5A1.5 1.5 0 018.5 2h3.879a1.5 1.5 0 011.06.44l3.122 3.12A1.5 1.5 0 0117 6.622V12.5a1.5 1.5 0 01-1.5 1.5h-1v-3.379a3 3 0 00-.879-2.121L10.5 5.379A3 3 0 008.379 4.5H7v-1z" />
+          <path d="M4.5 6A1.5 1.5 0 003 7.5v9A1.5 1.5 0 004.5 18h7a1.5 1.5 0 001.5-1.5v-5.879a1.5 1.5 0 00-.44-1.06L9.44 6.439A1.5 1.5 0 008.378 6H4.5z" />
+        </svg>
+      )}
+    </button>
+  );
+}
+
+/** Renders answer text while replacing {{key}} tokens with CopyBadge pills. */
+function FormattedAnswer({
+  answer,
+  copyables,
+}: {
+  answer: string;
+  copyables?: Record<string, string>;
+}) {
+  if (!copyables) {
+    return <p className="text-sm leading-relaxed text-warm-400">{answer}</p>;
+  }
+
+  const parts = answer.split(/(\{\{[a-zA-Z0-9_]+\}\})/g);
+
+  return (
+    <p className="text-sm leading-relaxed text-warm-400">
+      {parts.map((part, idx) => {
+        const match = part.match(/^\{\{([a-zA-Z0-9_]+)\}\}$/);
+        const value = match ? copyables[match[1]] : undefined;
+        return value ? (
+          <CopyBadge key={idx} value={value} />
+        ) : (
+          <Fragment key={idx}>{part}</Fragment>
+        );
+      })}
+    </p>
+  );
+}
 
 /** Numbered accordion covering the operational questions users actually ask. */
 export function Faq() {
@@ -75,7 +155,7 @@ export function Faq() {
 
               {isOpen && (
                 <div className="animate-fade-in px-5 pb-5 pl-[3.25rem]">
-                  <p className="text-sm leading-relaxed text-warm-400">{item.answer}</p>
+                  <FormattedAnswer answer={item.answer} copyables={item.copyables} />
                 </div>
               )}
             </div>
