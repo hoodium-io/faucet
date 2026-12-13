@@ -112,7 +112,6 @@ Verified against the chain repo (`docs/networks.md`, `utils/utils.go`).
 |---|---|---|---|---|
 | Devnet | `rune_6592-1` | **6592** | RUNE (18 dp) | ✅ active target |
 | Testnet | `rune_6591-1` | 6591 | RUNE (18 dp) | ✅ pre-wired |
-| ~~Mainnet~~ | ~~`rune_6590-1`~~ | ~~6590~~ | ~~RUNE~~ | ❌ **not supported** |
 
 | Service | URL |
 |---|---|
