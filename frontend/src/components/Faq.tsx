@@ -15,6 +15,11 @@ interface FaqItem {
  */
 const FAQ_ITEMS: FaqItem[] = [
   {
+    question: "How do I add Hoodium Devnet to my wallet?",
+    answer:
+      "Add a custom EVM network with the RPC URL: rpc.hoodium.dev and chain ID 6592. The faucet sends tokens directly to the address you enter, so the wallet does not need to be connected.",
+  },
+  {
     question: "What standard are these tokens issued in?",
     answer:
       "Native RUNE is the chain's gas token (18 decimals). ERC-20 assets distributed by this faucet are standard ERC-20 contracts deployed on Hoodium. Both are fully compatible with MetaMask, Rabby, Frame and any EVM tooling.",
@@ -28,11 +33,6 @@ const FAQ_ITEMS: FaqItem[] = [
     question: "Do these test tokens hold any financial value?",
     answer:
       "No. These tokens exist only for development and testing on Hoodium Devnet. They carry no financial value, are not redeemable, and the devnet is reset periodically. Never use test tokens in production or send real assets to devnet addresses.",
-  },
-  {
-    question: "How do I add Hoodium Devnet to my wallet?",
-    answer:
-      "Add a custom EVM network with the RPC URL shown in this page's header, chain ID 6592, currency symbol RUNE and 18 decimals. The faucet sends tokens directly to the address you enter, so the wallet does not need to be connected.",
   },
 ];
 
