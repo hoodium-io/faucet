@@ -4,14 +4,14 @@
     Rendered at 16-32px, so the shapes are deliberately chunky — thin strokes
     disappear at favicon sizes.
   -->
-  <rect width="64" height="64" rx="14" fill="#1a1a1a" />
+  <rect width="64" height="64" rx="14" fill="#0b0e13" />
   <path
     d="M32 12c0 0-12 13.2-12 21.6a12 12 0 0 0 24 0C44 25.2 32 12 32 12z"
-    fill="#ffa500"
+    fill="#f5b93b"
   />
   <path
     d="M26 35a6 6 0 0 1 6-6"
-    stroke="#1a1a1a"
+    stroke="#0b0e13"
     stroke-width="3"
     stroke-linecap="round"
     fill="none"
@@ -19,7 +19,7 @@
   />
   <path
     d="M20 50h24v2.5H20z"
-    fill="#ffc04d"
+    fill="#fcd34d"
     opacity="0.55"
   />
 </svg>
