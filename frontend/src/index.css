@@ -39,12 +39,17 @@
            focus:border-accent-500 focus:outline-none;
   }
 
-  /* Primary call-to-action: blocky, amber, full-width. */
+  /* Primary call-to-action. Gold marks the action rather than filling it: the button
+     keeps the raised surface with a 2px accent border and accent text, so it reads as
+     an outlined control. A filled amber block was the heaviest element on the page and
+     competed with the gold headings. */
   .faucet-button {
     @apply flex w-full items-center justify-center gap-2 rounded-xl
-           bg-accent-500 px-5 py-3.5 text-sm font-semibold text-ink-950
-           transition-colors hover:bg-accent-400
-           disabled:cursor-not-allowed disabled:bg-ink-700 disabled:text-warm-600;
+           border-2 border-accent-500 bg-ink-850 px-5 py-3.5
+           text-sm font-semibold text-accent-500
+           transition-colors hover:border-accent-400 hover:bg-ink-800 hover:text-accent-400
+           disabled:cursor-not-allowed disabled:border-ink-700 disabled:bg-ink-800
+           disabled:text-warm-600;
   }
 
   /* Small caps label used above fields and in the FAQ index. */

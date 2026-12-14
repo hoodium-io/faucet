@@ -39,7 +39,7 @@ const CHANNELS: Channel[] = [
 export function Channels() {
   return (
     <section aria-labelledby="channels-heading" className="mt-12">
-      <h2 id="channels-heading" className="mb-1 text-lg font-semibold text-warm-100">
+      <h2 id="channels-heading" className="mb-1 text-lg font-semibold text-accent-500">
         Get test tokens from other channels
       </h2>
       <p className="mb-4 text-sm text-warm-400">

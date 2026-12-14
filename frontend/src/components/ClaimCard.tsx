@@ -208,7 +208,7 @@ export function ClaimCard({ tokens, selected, onSelect, captcha, explorerUrl }: 
       <header className="mb-6">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+            <h1 className="text-2xl font-semibold tracking-tight text-accent-500 sm:text-3xl">
               Get Test Tokens
             </h1>
             <p className="mt-2 text-sm text-warm-400">

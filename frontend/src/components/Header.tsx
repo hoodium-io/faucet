@@ -21,14 +21,14 @@ export function Header({ network, vaultAddress }: HeaderProps) {
       <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div className="flex items-center gap-3">
           <div
-            className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-500 text-sm font-bold text-ink-950"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-accent-500 bg-ink-850 text-sm font-bold text-accent-500"
             aria-hidden="true"
           >
             R
           </div>
 
           <div className="flex flex-col">
-            <span className="text-sm font-semibold leading-tight text-white">
+            <span className="text-sm font-semibold leading-tight text-accent-500">
               Hoodium Faucet
             </span>
             <span className="text-[11px] leading-tight text-warm-500">
@@ -48,18 +48,18 @@ export function Header({ network, vaultAddress }: HeaderProps) {
             <>
               <div className="flex items-center gap-1.5">
                 <dt className="text-warm-500">Chain ID</dt>
-                <dd className="mono text-warm-300">{network.chainId}</dd>
+                <dd className="mono text-accent-500">{network.chainId}</dd>
               </div>
               <div className="flex items-center gap-1.5">
                 <dt className="text-warm-500">Currency</dt>
-                <dd className="mono text-warm-300">{network.nativeCurrency.symbol}</dd>
+                <dd className="mono text-accent-500">{network.nativeCurrency.symbol}</dd>
               </div>
             </>
           )}
           {vaultAddress && (
             <div className="flex items-center gap-1.5">
               <dt className="text-warm-500">Vault</dt>
-              <dd className="mono text-warm-300">
+              <dd className="mono text-accent-500">
                 {vaultAddress.slice(0, 6)}…{vaultAddress.slice(-4)}
               </dd>
             </div>

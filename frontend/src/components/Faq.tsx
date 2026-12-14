@@ -122,7 +122,7 @@ export function Faq() {
 
   return (
     <section aria-labelledby="faq-heading" className="mt-12">
-      <h2 id="faq-heading" className="mb-4 text-lg font-semibold text-warm-100">
+      <h2 id="faq-heading" className="mb-4 text-lg font-semibold text-accent-500">
         Frequently asked questions
       </h2>
 
